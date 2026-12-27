@@ -159,7 +159,15 @@ p {
   --search-modal-results-height: 380px;
   --grid-min-160: 160px;
   --grid-min-180: 180px;
-  --book-cover-grid: 200px;
+  --book-height: 200px;
+  --book-width: 136px;
+  --shelf-height: calc(var(--book-height) + var(--spacing-64));
+  --shelf-edge: var(--spacing-24);
+  --shelf-oak: color-mix(in srgb, var(--accent-2), var(--cream));
+  --shelf-groove: color-mix(in srgb, var(--accent), var(--ink));
+  --shelf-shade: color-mix(in srgb, var(--shelf-groove) 36%, transparent);
+  --shelf-shine: color-mix(in srgb, var(--cream) 26%, transparent);
+  --shelf-board: var(--spacing-8) solid var(--accent);
   --book-cover-shelf: 190px;
   --book-cover-detail: 300px;
   --book-cover-detail-sm: 240px;

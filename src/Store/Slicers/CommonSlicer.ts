@@ -2,7 +2,7 @@ import { type StateCreator } from 'zustand';
 
 import { type E_FORM_NAMES } from '~/constants';
 
-import { EBrowseMode, type TViewType } from '~/Types/Components';
+import { type EBookOrientation, EBrowseMode } from '~/Types/Components';
 
 type FormFiled = Map<string, string>;
 type FormData = {
@@ -13,8 +13,8 @@ export interface ICommonSlicer {
     pageLimit: number;
     setPageLimit: (limit: number) => void;
 
-    viewType: TViewType;
-    setViewType: (viewType: TViewType) => void;
+    bookOrientations: Partial<Record<number, EBookOrientation>>;
+    setBookOrientation: (productId: number, orientation: EBookOrientation) => void;
 
     browseMode: EBrowseMode;
     setBrowseMode: (browseMode: EBrowseMode) => void;
@@ -27,8 +27,9 @@ const createCommonSlicer: StateCreator<ICommonSlicer> = (set) => ({
     pageLimit: 12,
     setPageLimit: (limit) => set({ pageLimit: limit }),
 
-    viewType: 'grid',
-    setViewType: (viewType) => set({ viewType }),
+    bookOrientations: {},
+    setBookOrientation: (productId, orientation) =>
+        set((state) => ({ bookOrientations: { ...state.bookOrientations, [productId]: orientation } })),
 
     browseMode: EBrowseMode.INFINITE,
     setBrowseMode: (browseMode) => set({ browseMode }),

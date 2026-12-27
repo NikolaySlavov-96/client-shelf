@@ -44,6 +44,10 @@ export const TEXTS = {
     CATALOG_MODE_LABEL: 'Browse mode',
     CATALOG_MODE_INFINITE: 'Infinite',
     CATALOG_MODE_PAGED: 'Pages',
+    CATALOG_ORIENTATION: 'Display on shelf',
+    CATALOG_ORIENTATION_COVER: 'Cover',
+    CATALOG_ORIENTATION_SPINE: 'Spine',
+    CATALOG_STATUS: 'Add to my shelf: {{status}}',
     // Book Detail
     DETAIL_BACK: '← Back to catalog',
     DETAIL_PAGES: 'Pages',
@@ -129,9 +133,6 @@ export const TEXTS = {
     NEW_PRODUCT_HEADING: 'Lastly added books',
     NEW_PRODUCT_HINT: 'Added before 10 second',
     // Accessibility (aria-labels)
-    LAYOUT_ARIA: 'View layout',
-    LAYOUT_LIST_ARIA: 'List view',
-    LAYOUT_GRID_ARIA: 'Grid view',
     FILTER_ARIA: 'Filter options',
     AUTH_ARIA_TABS: 'Authentication',
     SHELF_ARIA_TABS: 'Shelf categories',

@@ -6,15 +6,51 @@
 }
 
 /* --- Sizing per context --- */
-.cover--grid {
-  height: var(--book-cover-grid);
+.cover--cover,
+.cover--spine {
+  height: 100%;
+  align-items: center;
+  justify-content: center;
 }
 
-.cover--list {
-  width: var(--spacing-64);
-  height: var(--spacing-80);
-  flex-shrink: 0;
-  border-radius: 0;
+.cover--cover .img {
+  object-fit: contain;
+}
+
+.cover--cover .placeholder {
+  color: var(--white);
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
+}
+
+.cover--cover .placeholder::before,
+.cover--cover .placeholder::after {
+  content: '';
+  display: block;
+  width: var(--spacing-32);
+  height: var(--hairline);
+  margin-inline: auto;
+  margin-block: var(--spacing-12);
+  background: var(--shelf-oak);
+}
+
+.cover--spine {
+  --foil: var(--hairline) solid var(--shelf-oak);
+  --bands: inset 0 var(--spacing-4) var(--shelf-shade), inset 0 calc(-1 * var(--spacing-4)) var(--shelf-shade);
+  box-shadow: var(--bands);
+}
+
+.cover--spine::before {
+  content: '';
+  position: absolute;
+  inset: var(--spacing-10) 0;
+  border-block: var(--foil);
+}
+
+.spine {
+  writing-mode: vertical-rl;
+  max-height: calc(100% - var(--spacing-32));
+  letter-spacing: var(--tracking-tight);
 }
 
 .cover--shelf {
@@ -37,7 +73,6 @@
   display: block;
 }
 
-/* --- Overlay title (grid / list / shelf) --- */
 .overlay {
   position: absolute;
   bottom: 0;
@@ -66,7 +101,6 @@
   font-size: var(--text-sm);
 }
 
-/* --- Placeholder title (detail, only when no image) --- */
 .placeholder {
   font-family: var(--font-serif);
   font-size: var(--text-md);

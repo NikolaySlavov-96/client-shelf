@@ -31,7 +31,7 @@ const _useStoreZ = create<TStoreState>()(
                 userRole: state.userRole,
                 isAuthenticated: state.isAuthenticated,
                 isVerifyUser: state.isVerifyUser,
-                viewType: state.viewType,
+                bookOrientations: state.bookOrientations,
                 browseMode: state.browseMode,
             }),
         },

@@ -1,22 +1,19 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { BrowseModeToggle, FilterPills, LayoutIcon, Pagination } from '~/component/molecules';
+import { BrowseModeToggle, FilterPills, Pagination } from '~/component/molecules';
 
 import { BookGrid } from '~/component/organisms';
 
 import { SEARCH_NAME, TEXTS } from '~/constants';
 
 import { useInfiniteScroll, useStoreZ } from '~/hooks';
-import { EBrowseMode, type TViewType } from '~/Types/Components';
+import { EBrowseMode } from '~/Types/Components';
 
 import styles from './_Products.module.css';
 
 const ALL_FILTER = 'all';
 const SCROLL_KEYS = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ', 'Spacebar']);
-
-const normalizeLayout = (raw: string | null, fallback: TViewType): TViewType =>
-    raw === 'list' || raw === 'grid' ? raw : fallback;
 
 const normalizeMode = (raw: string | null, fallback: EBrowseMode): EBrowseMode =>
     raw === EBrowseMode.INFINITE || raw === EBrowseMode.PAGED ? (raw as EBrowseMode) : fallback;
@@ -38,8 +35,6 @@ const Products = () => {
         addingProductState,
         productStates,
         fetchAllProductStates,
-        viewType,
-        setViewType,
         browseMode,
         setBrowseMode,
     } = useStoreZ();
@@ -57,7 +52,6 @@ const Products = () => {
     // scroll input, so paging resumes only when the reader actually moves.
     const [loaderArmed, setLoaderArmed] = useState(true);
 
-    const layout = normalizeLayout(searchParams.get(SEARCH_NAME.VIEW), viewType);
     const urlPage = normalizePage(searchParams.get(SEARCH_NAME.PAGE));
     const searchContent = searchParams.get(SEARCH_NAME.CONTENT) ?? '';
     const activeFilter = searchParams.get(SEARCH_NAME.STATUS) ?? ALL_FILTER;
@@ -89,14 +83,6 @@ const Products = () => {
             }, options);
         },
         [setSearchParams],
-    );
-
-    const handleLayoutChange = useCallback(
-        (next: TViewType) => {
-            setViewType(next);
-            updateParams((p) => p.set(SEARCH_NAME.VIEW, next));
-        },
-        [updateParams, setViewType],
     );
 
     const handleModeChange = useCallback(
@@ -169,19 +155,12 @@ const Products = () => {
     }, [loaderArmed]);
 
     useEffect(() => {
-        const needsView = !searchParams.get(SEARCH_NAME.VIEW);
         const needsMode =
             !searchParams.get(SEARCH_NAME.MODE) && (mode === EBrowseMode.INFINITE || mode === EBrowseMode.PAGED);
-        if (needsView || needsMode) {
-            updateParams(
-                (p) => {
-                    if (needsView) p.set(SEARCH_NAME.VIEW, layout);
-                    if (needsMode) p.set(SEARCH_NAME.MODE, mode);
-                },
-                { replace: true },
-            );
+        if (needsMode) {
+            updateParams((params) => params.set(SEARCH_NAME.MODE, mode), { replace: true });
         }
-    }, []);
+    }, [mode, searchParams, updateParams]);
 
     useEffect(() => {
         fetchAllProductStates();
@@ -255,10 +234,7 @@ const Products = () => {
                     onSelect={handleFilterChange}
                     className={styles.filters}
                 />
-                <div className="flex-align gap-3 flex-shrink-0">
-                    <BrowseModeToggle mode={mode} onChange={handleModeChange} />
-                    <LayoutIcon typeView={layout} onChange={handleLayoutChange} />
-                </div>
+                <BrowseModeToggle className="flex-shrink-0" mode={mode} onChange={handleModeChange} />
             </div>
 
             {showGridLoader ? (
@@ -270,7 +246,6 @@ const Products = () => {
                     <BookGrid
                         books={products.rows}
                         isAuthenticated={isAuthenticated}
-                        layout={layout}
                         onStatusChange={handleStatusChange}
                     />
                 </div>

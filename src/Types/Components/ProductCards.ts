@@ -1,1 +1,4 @@
-export type TViewType = 'list' | 'grid';
+export enum EBookOrientation {
+    COVER = 'cover',
+    SPINE = 'spine',
+}

@@ -1,7 +1,18 @@
-.container {
-  cursor: pointer;
+.options {
+  padding: var(--spacing-2);
 }
 
-.container button {
-  background-color: transparent;
+.options button {
+  min-height: var(--spacing-32);
+  border-radius: var(--radius-sm);
+  color: var(--ink-2);
+}
+
+.options button:hover {
+  background: var(--cream-2);
+}
+
+.options button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--white);
 }
