@@ -1,4 +1,13 @@
-import { type FocusEvent, memo, type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import {
+    type FocusEvent,
+    memo,
+    type MouseEvent,
+    type PointerEvent,
+    type ReactNode,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 
 import { BookCover, Button, Link, List } from '~/component/atoms';
 
@@ -6,28 +15,27 @@ import { getStatusIntervals, isSameStatus, ROUT_NAMES, statusLabelWithCount, t, 
 
 import { cx, formatAuthors } from '~/Utils';
 
-import { useStatuses, useStoreZ } from '~/hooks';
+import { useStatuses } from '~/hooks';
 import type { IProduct, IState } from '~/Store/Slicers/ProductSlicer.interface';
 import { EBookOrientation, type IListProps } from '~/Types/Components';
-import LayoutIcon from '../LayoutIcon/_LayoutIcon';
 import StatusHistoryPopover from '../StatusHistoryPopover/StatusHistoryPopover';
 
 import styles from './BookCard.module.css';
 
 interface IBookCardProps {
     book: IProduct;
+    children?: ReactNode;
     className?: string;
     isAuthenticated?: boolean;
+    onNavigate?: () => void;
     onStatusChange?: (productId: number, statusId: number) => void;
 }
 
 const TOUCH = 'touch';
 const ESCAPE = 'Escape';
 
-function BookCard({ book, className, isAuthenticated, onStatusChange }: IBookCardProps) {
+function BookCard({ book, children, className, isAuthenticated, onNavigate, onStatusChange }: IBookCardProps) {
     const { statuses } = useStatuses();
-    const orientation = useStoreZ((state) => state.bookOrientations[book.productId]) ?? EBookOrientation.COVER;
-    const setBookOrientation = useStoreZ((state) => state.setBookOrientation);
     const linkRef = useRef<HTMLAnchorElement>(null);
     const firstTap = useRef(false);
     const [isOpen, setIsOpen] = useState(false);
@@ -47,9 +55,10 @@ function BookCard({ book, className, isAuthenticated, onStatusChange }: IBookCar
         return () => document.removeEventListener('keydown', handleEscape);
     }, [isOpen]);
 
-    const { authors, authorsSeparator, fileId, fileSrc, fileUrl, pages, productId, productTitle, publishedYear } = book;
+    const { authors, authorsSeparator, fileId, fileSrc, fileUrl, orientation, productId, productTitle } = book;
     const { statusHistory, statusId } = book;
     const isSpine = orientation === EBookOrientation.SPINE;
+    const hasActions = Boolean(children || isAuthenticated);
     const cardClass = cx(
         'relative flex-shrink-0',
         styles.card,
@@ -79,7 +88,10 @@ function BookCard({ book, className, isAuthenticated, onStatusChange }: IBookCar
     };
 
     const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
-        if (!firstTap.current) return;
+        if (!firstTap.current) {
+            onNavigate?.();
+            return;
+        }
         firstTap.current = false;
         event.preventDefault();
         event.currentTarget.focus();
@@ -88,13 +100,6 @@ function BookCard({ book, className, isAuthenticated, onStatusChange }: IBookCar
 
     const handleBlur = (event: FocusEvent<HTMLElement>) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
-    };
-
-    const handleOrientationChange = (next: EBookOrientation) => {
-        if (next === orientation) return;
-        setBookOrientation(productId, next);
-        linkRef.current?.focus();
-        setIsOpen(false);
     };
 
     const handleStatusClick = (event: MouseEvent<HTMLButtonElement>) => {
@@ -144,6 +149,7 @@ function BookCard({ book, className, isAuthenticated, onStatusChange }: IBookCar
                 to={`${ROUT_NAMES.PRODUCT}/${productId}`}
             >
                 <BookCover
+                    authorText={formatAuthors(authors, authorsSeparator)}
                     fileSrc={fileSrc}
                     fileUrl={Number.isInteger(fileId) ? fileUrl : undefined}
                     productId={productId}
@@ -151,7 +157,7 @@ function BookCard({ book, className, isAuthenticated, onStatusChange }: IBookCar
                     variant={isOpen ? EBookOrientation.COVER : orientation}
                 />
             </Link>
-            {isOpen ? (
+            {isOpen && hasActions ? (
                 <div
                     className={cx(
                         'absolute flex-col gap-2 bg-cream rounded-md shadow-window',
@@ -159,19 +165,7 @@ function BookCard({ book, className, isAuthenticated, onStatusChange }: IBookCar
                         alignRight && styles.right,
                     )}
                 >
-                    <div>
-                        <p className="text-serif text-lg font-bold line-tight">{productTitle}</p>
-                        <p className="text-sm text-secondary">{formatAuthors(authors, authorsSeparator)}</p>
-                    </div>
-                    <div className="flex-wrap gap-2 text-sm text-secondary">
-                        {typeof publishedYear === 'number' ? <span>{publishedYear}</span> : null}
-                        {typeof pages === 'number' ? (
-                            <span>
-                                {TEXTS.DETAIL_PAGES} {pages}
-                            </span>
-                        ) : null}
-                    </div>
-                    <LayoutIcon onChange={handleOrientationChange} orientation={orientation} />
+                    {children}
                     {isAuthenticated ? <List {...statusList} /> : null}
                 </div>
             ) : null}

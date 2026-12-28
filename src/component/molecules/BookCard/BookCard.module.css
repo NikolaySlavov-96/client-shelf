@@ -28,7 +28,7 @@
 }
 
 .spine {
-  width: var(--spacing-40);
+  width: var(--book-spine-width);
 }
 
 .spine:nth-child(even) {

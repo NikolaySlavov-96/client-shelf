@@ -1,26 +1,26 @@
-import { memo, type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { type ChangeEvent, memo, type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { List } from '~/component/atoms';
+import { Button } from '~/component/atoms';
 
-import { getSearchCoverGradient, MODAL_NAMES, ROUT_NAMES, TEXTS } from '~/constants';
+import BookGrid from '~/component/organisms/BookGrid/BookGrid';
 
-import { cx, formatAuthors } from '~/Utils';
+import { MODAL_NAMES, TEXTS } from '~/constants';
 
-import { useStatuses, useStoreZ } from '~/hooks';
-import { type IProduct, type IProductEmailType, type IProductWithState } from '~/Store/Slicers/ProductSlicer.interface';
+import { cx } from '~/Utils';
+
+import { useStoreZ } from '~/hooks';
+import type { IProduct } from '~/Store/Slicers/ProductSlicer.interface';
 
 import styles from './SearchModal.module.css';
 
 type TSearchScope = 'catalog' | 'shelf' | 'friend';
-type TAnyBook = IProduct | IProductWithState | IProductEmailType;
+const SUGGESTION_LIMIT = 6;
 
 export interface ISearchModalPayload {
     scope?: TSearchScope;
 }
 
 function SearchModal() {
-    const navigate = useNavigate();
     const {
         modalName,
         isVisible,
@@ -34,7 +34,6 @@ function SearchModal() {
         isAuthenticated,
         pageLimit,
     } = useStoreZ();
-    const { statuses } = useStatuses();
 
     const [query, setQuery] = useState('');
     const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -42,9 +41,11 @@ function SearchModal() {
     const inputRef = useRef<HTMLInputElement>(null);
 
     const isOpen = isVisible && modalName === MODAL_NAMES.SEARCH;
-    const scope: TSearchScope = (modalPayload as ISearchModalPayload | undefined)?.scope ?? 'catalog';
+    const requestedScope =
+        typeof modalPayload === 'object' && modalPayload && 'scope' in modalPayload ? modalPayload.scope : undefined;
+    const scope: TSearchScope = requestedScope === 'shelf' || requestedScope === 'friend' ? requestedScope : 'catalog';
 
-    const source: TAnyBook[] = useMemo(() => {
+    const source: IProduct[] = useMemo(() => {
         switch (scope) {
             case 'shelf':
                 return productCollection.rows;
@@ -92,19 +93,13 @@ function SearchModal() {
         fetchProductSearch({ page: 1, limit: pageLimit, searchContent: debouncedQuery, append: false });
     }, [isOpen, debouncedQuery, scope, fetchProductSearch, pageLimit]);
 
-    const handleSelect = useCallback(
-        (book: TAnyBook) => {
-            navigate(`${ROUT_NAMES.PRODUCT}/${book.productId}`);
-            closeModal();
-        },
-        [navigate, closeModal],
-    );
+    const handleDialogClick = (event: MouseEvent<HTMLDivElement>) => event.stopPropagation();
+    const handleQueryChange = (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value);
 
     const handleAddStatus = useCallback(
-        (e: MouseEvent<HTMLButtonElement>, book: TAnyBook, statusId: number) => {
-            e.stopPropagation();
-            setPickedStatus((prev) => ({ ...prev, [book.productId]: statusId }));
-            addingProductState(String(book.productId), String(statusId));
+        (productId: number, statusId: number) => {
+            setPickedStatus((prev) => ({ ...prev, [productId]: statusId }));
+            addingProductState(String(productId), String(statusId));
         },
         [addingProductState],
     );
@@ -113,16 +108,20 @@ function SearchModal() {
 
     const trimmed = query.trim().toLowerCase();
     const filtered = !trimmed
-        ? source.slice(0, 6)
+        ? source.slice(0, SUGGESTION_LIMIT)
         : scope === 'catalog'
           ? source
           : source.filter(
-                (b) =>
-                    b.productTitle.toLowerCase().includes(trimmed) ||
-                    b.authors.some((a) => a.name.toLowerCase().includes(trimmed)),
+                (book) =>
+                    book.productTitle.toLowerCase().includes(trimmed) ||
+                    book.authors.some((author) => author.name.toLowerCase().includes(trimmed)),
             );
 
     const sectionLabel = trimmed ? TEXTS.SEARCH_RESULTS_LABEL : TEXTS.SEARCH_SUGGESTED_LABEL;
+    const results = filtered.map((book) => {
+        const statusId = pickedStatus[book.productId];
+        return statusId === undefined ? book : { ...book, statusId };
+    });
 
     return (
         <div
@@ -132,7 +131,7 @@ function SearchModal() {
             aria-label={TEXTS.COMMON_SEARCH_LABEL}
             onClick={closeModal}
         >
-            <div className={styles.box} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.box} onClick={handleDialogClick}>
                 <div className={`flex-align ${styles.searchRow}`}>
                     <span className={styles.searchIcon} aria-hidden="true">
                         ⌕
@@ -143,79 +142,31 @@ function SearchModal() {
                         type="text"
                         placeholder={TEXTS.SEARCH_PLACEHOLDER}
                         value={query}
-                        onChange={(e) => setQuery(e.target.value)}
+                        onChange={handleQueryChange}
                         aria-label={TEXTS.SEARCH_PLACEHOLDER}
                     />
-                    <button className={styles.closeBtn} onClick={closeModal} type="button">
-                        {TEXTS.SEARCH_CLOSE}
-                    </button>
+                    <Button
+                        className={styles.closeBtn}
+                        label={TEXTS.SEARCH_CLOSE}
+                        onClick={closeModal}
+                        size="sm"
+                        variant="ghost"
+                    />
                 </div>
 
-                <div className={styles.results} role="listbox">
-                    {filtered.length > 0 ? (
+                <div className={styles.results}>
+                    {results.length > 0 ? (
                         <>
                             <div className={styles.sectionLabel}>{sectionLabel}</div>
-                            <List
-                                data={filtered}
-                                keyExtractor={(book) => String(book.productId)}
-                                renderItem={({ item: book }) => (
-                                    <div
-                                        className={`flex-align ${styles.resultItem}`}
-                                        role="option"
-                                        aria-selected={false}
-                                    >
-                                        <button
-                                            className={`flex-align ${styles.resultMain}`}
-                                            onClick={() => handleSelect(book)}
-                                            type="button"
-                                        >
-                                            <span
-                                                className={styles.bookDot}
-                                                style={{ background: getSearchCoverGradient(book.productId) }}
-                                                aria-hidden="true"
-                                            />
-                                            <span className={`flex-col ${styles.bookInfo}`}>
-                                                <span className={styles.bookTitle}>{book.productTitle}</span>
-                                                <span className={styles.bookAuthor}>
-                                                    {formatAuthors(book.authors, book.authorsSeparator)}
-                                                </span>
-                                            </span>
-                                        </button>
-                                        {isAuthenticated ? (
-                                            <span className={`flex-align ${styles.statusActions}`}>
-                                                {statuses.map((s) => {
-                                                    const activeStatusId =
-                                                        pickedStatus[book.productId] ?? (book as IProduct).statusId;
-                                                    const isActive = activeStatusId === s.id;
-                                                    return (
-                                                        <button
-                                                            key={s.id}
-                                                            type="button"
-                                                            className={cx(
-                                                                styles.statusBtn,
-                                                                isActive ? styles['statusBtn--active'] : '',
-                                                            )}
-                                                            onClick={(e) => handleAddStatus(e, book, s.id)}
-                                                            aria-label={`${TEXTS.DETAIL_ADD_TO_SHELF}: ${s.stateName}`}
-                                                            aria-pressed={isActive}
-                                                        >
-                                                            <span className={styles.statusIcon} aria-hidden="true">
-                                                                {s.symbol || s.stateName.charAt(0)}
-                                                            </span>
-                                                            <span className={styles.statusTooltip} role="tooltip">
-                                                                {s.stateName}
-                                                            </span>
-                                                        </button>
-                                                    );
-                                                })}
-                                            </span>
-                                        ) : null}
-                                    </div>
-                                )}
+                            <BookGrid
+                                books={results}
+                                isAuthenticated={isAuthenticated}
+                                onNavigate={closeModal}
+                                onStatusChange={handleAddStatus}
                             />
                         </>
                     ) : (
-                        <p className={styles.empty}>{TEXTS.SEARCH_EMPTY}</p>
+                        <p className={cx('text-center text-muted text-sm', styles.empty)}>{TEXTS.SEARCH_EMPTY}</p>
                     )}
                 </div>
             </div>

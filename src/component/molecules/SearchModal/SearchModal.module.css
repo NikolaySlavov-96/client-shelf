@@ -43,20 +43,15 @@
   color: var(--ink-3);
 }
 
-.closeBtn {
-  padding: var(--spacing-4) var(--spacing-12);
-  border: var(--border-default);
+button.closeBtn {
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   color: var(--ink-3);
-  cursor: pointer;
   background: var(--cream-2);
-  font-family: var(--font-sans);
-  transition: var(--transition-fast);
   flex-shrink: 0;
 }
 
-.closeBtn:hover {
+button.closeBtn:hover:not(:disabled) {
   background: var(--cream-3);
 }
 
@@ -76,125 +71,7 @@
   background: var(--cream-2);
 }
 
-.resultItem {
-  gap: var(--spacing-12);
-  padding: var(--spacing-12) var(--spacing-16);
-  transition: var(--transition-fast);
-  border-bottom: var(--border-default);
-  width: 100%;
-}
-
-.resultItem:last-child {
-  border-bottom: none;
-}
-
-.resultItem:hover {
-  background: var(--accent-light);
-}
-
-.resultMain {
-  flex: 1;
-  min-width: 0;
-  gap: var(--spacing-12);
-  cursor: pointer;
-  background: transparent;
-  border: none;
-  padding: 0;
-  font-family: var(--font-sans);
-  text-align: left;
-}
-
-.bookDot {
-  width: var(--spacing-36);
-  height: var(--spacing-48);
-  border-radius: var(--radius-sm);
-  flex-shrink: 0;
-}
-
-.bookInfo {
-  flex: 1;
-  min-width: 0;
-  gap: var(--spacing-8);
-}
-
-.bookTitle {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bookAuthor {
-  font-size: var(--text-xs);
-  color: var(--ink-3);
-}
-
-.statusActions {
-  flex-shrink: 0;
-  gap: var(--spacing-4);
-}
-
-.statusBtn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--spacing-32);
-  height: var(--spacing-32);
-  flex-shrink: 0;
-  border: var(--border-default);
-  border-radius: var(--radius-sm);
-  background: var(--cream-2);
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-  font-family: var(--font-sans);
-  cursor: pointer;
-  transition: var(--transition-fast);
-}
-
-.statusBtn:hover {
-  background: var(--accent-light);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.statusBtn--active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--white);
-}
-
-.statusIcon {
-  line-height: 1;
-}
-
-.statusTooltip {
-  position: absolute;
-  bottom: calc(100% + var(--spacing-4));
-  left: 50%;
-  transform: translateX(-50%);
-  padding: var(--spacing-4) var(--spacing-8);
-  border-radius: var(--radius-sm);
-  background: var(--ink);
-  color: var(--white);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: var(--transition-fast);
-  z-index: var(--z-modal);
-}
-
-.statusBtn:hover .statusTooltip,
-.statusBtn:focus-visible .statusTooltip {
-  opacity: 1;
-}
-
 .empty {
-  padding: var(--spacing-32) var(--spacing-16);
-  text-align: center;
-  color: var(--ink-3);
-  font-size: var(--text-sm);
+  padding-block: var(--spacing-32);
+  padding-inline: var(--spacing-16);
 }

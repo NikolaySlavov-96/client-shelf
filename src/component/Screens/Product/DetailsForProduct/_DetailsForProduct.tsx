@@ -7,9 +7,10 @@ import { StatusHistoryPopover } from '~/component/molecules';
 
 import { getStatusIntervals, isSameStatus, ROUT_NAMES, statusLabelWithCount, TEXTS } from '~/constants';
 
-import { formatAuthors } from '~/Utils';
+import { cx, formatAuthors } from '~/Utils';
 
 import { useStatuses, useStoreZ } from '~/hooks';
+import { EBookOrientation } from '~/Types/Components';
 
 import { getProductDetailStats } from './_DetailsForProduct.config';
 import styles from './_DetailsForProduct.module.css';
@@ -18,6 +19,7 @@ const DetailsForProduct = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const [shareEmail, setShareEmail] = useState('');
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
     const { statuses } = useStatuses();
 
@@ -36,6 +38,11 @@ const DetailsForProduct = () => {
     } = useStoreZ();
 
     const currentStatusId = productState?.stateId ?? 0;
+    const authorText = formatAuthors(productById?.authors, productById?.authorsSeparator);
+    const isSpine = productById?.orientation === EBookOrientation.SPINE;
+    const coverClass = cx('rounded-lg border-default', styles.cover, isSpine && !isPreviewOpen && styles.spine);
+    const handlePreview = () => setIsPreviewOpen(true);
+    const handleClosePreview = () => setIsPreviewOpen(false);
 
     const handleBack = useCallback(() => navigate(-1), [navigate]);
 
@@ -84,24 +91,38 @@ const DetailsForProduct = () => {
                 <div className={styles.loading}>{TEXTS.COMMON_LOADING}</div>
             ) : (
                 <div className={styles.grid}>
-                    <BookCover
-                        productId={productById?.productId ?? 0}
-                        productTitle={productById?.productTitle ?? ''}
-                        fileUrl={productById?.fileUrl}
-                        fileSrc={productById?.fileSrc}
-                        variant="detail"
+                    <div
+                        className={cx('relative flex-center', styles.preview)}
+                        onBlur={handleClosePreview}
+                        onFocus={handlePreview}
+                        onPointerEnter={handlePreview}
+                        onPointerLeave={handleClosePreview}
+                        tabIndex={isSpine ? 0 : undefined}
                     >
-                        {currentStatusId ? <Badge statusId={currentStatusId} badgeStyle="solid" /> : null}
-                    </BookCover>
+                        <BookCover
+                            authorText={authorText}
+                            className={coverClass}
+                            fileSrc={productById?.fileSrc}
+                            fileUrl={Number.isInteger(productById?.fileId) ? productById?.fileUrl : undefined}
+                            productId={productById?.productId}
+                            productTitle={productById?.productTitle ?? ''}
+                            variant={isPreviewOpen ? EBookOrientation.COVER : productById?.orientation}
+                        />
+                        {currentStatusId ? (
+                            <Badge
+                                badgeStyle="solid"
+                                className={cx('absolute', styles.badge)}
+                                statusId={currentStatusId}
+                            />
+                        ) : null}
+                    </div>
 
                     <div className={styles.info}>
                         <p className={styles.info__genre}>
                             {productById?.productType || TEXTS.COMMON_PLACEHOLDER_VALUE}
                         </p>
                         <h1 className={styles.info__title}>{productById?.productTitle}</h1>
-                        <p className={styles.info__author}>
-                            {formatAuthors(productById?.authors, productById?.authorsSeparator)}
-                        </p>
+                        <p className={styles.info__author}>{authorText}</p>
 
                         <List
                             data={getProductDetailStats({

@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
 
 import { getCoverGradient } from '~/constants';
 
@@ -8,63 +8,70 @@ import { EBookOrientation } from '~/Types/Components';
 
 import styles from './BookCover.module.css';
 
-type TBookCoverVariant = EBookOrientation | 'shelf' | 'detail';
-
 interface IBookCoverProps {
-    productId: number;
     productTitle: string;
-    fileUrl?: string;
-    fileSrc?: string;
-    variant?: TBookCoverVariant;
-    children?: ReactNode;
+    authorText?: string;
     className?: string;
+    fileSrc?: string;
+    fileUrl?: string;
+    productId?: number;
+    variant?: EBookOrientation | null;
 }
 
-function BookCover({
-    productId,
-    productTitle,
-    fileUrl,
-    fileSrc,
-    variant = EBookOrientation.COVER,
-    children,
-    className,
-}: IBookCoverProps) {
-    const gradient = getCoverGradient(productId);
-    const isShelf = variant === 'shelf';
+const authorSizes = ['compact', 'small', 'smallest'];
+
+function BookCover({ authorText, className, fileSrc, fileUrl, productId, productTitle, variant }: IBookCoverProps) {
+    const authorRef = useRef<HTMLSpanElement>(null);
     const isSpine = variant === EBookOrientation.SPINE;
-    const isCover = variant === EBookOrientation.COVER;
+
+    useLayoutEffect(() => {
+        const author = authorRef.current;
+        if (!isSpine || !author) return;
+
+        const handleResize = () => {
+            delete author.dataset.size;
+            for (const size of authorSizes) {
+                if (author.scrollHeight <= author.clientHeight) break;
+                author.dataset.size = size;
+            }
+        };
+
+        handleResize();
+        if (typeof ResizeObserver === 'undefined' || !author.parentElement) return;
+        const observer = new ResizeObserver(handleResize);
+        observer.observe(author.parentElement);
+        return () => observer.disconnect();
+    }, [authorText, isSpine]);
+
+    const gradient = getCoverGradient(productId ?? 0);
     const hasImage = Boolean(fileUrl) && !isSpine;
     const coverClass = cx(
-        'relative overflow-hidden',
-        isShelf ? 'flex' : 'flex-center',
+        'relative flex-col flex-center overflow-hidden text-center text-white',
         styles.cover,
-        styles[`cover--${variant}`],
+        styles[`cover--${variant ?? EBookOrientation.COVER}`],
         styles[`cover--${gradient}`],
         className,
     );
+    const authorClass = cx('text-clamp-2', isSpine ? 'text-xs' : 'text-sm');
 
     return (
         <div className={coverClass}>
             {hasImage ? (
-                <img
-                    alt={fileSrc ?? productTitle}
-                    className={styles.img}
-                    loading={isCover ? 'lazy' : undefined}
-                    src={fileUrl}
-                />
+                <img alt={fileSrc ?? productTitle} className={styles.img} loading="lazy" src={fileUrl} />
             ) : null}
-
             {isSpine ? (
-                <span className={cx('text-serif text-md text-white text-truncate', styles.spine)}>{productTitle}</span>
-            ) : isShelf ? (
-                <div className={styles.overlay}>
-                    <span className={styles.title}>{productTitle}</span>
-                </div>
-            ) : !fileUrl ? (
-                <span className={styles.placeholder}>{productTitle}</span>
+                <span className={cx('text-serif text-md text-truncate', styles.spine)}>{productTitle}</span>
+            ) : !hasImage ? (
+                <span className={cx('text-serif text-lg', styles.placeholder)}>{productTitle}</span>
             ) : null}
-
-            {children ? <div className={styles.badge}>{children}</div> : null}
+            <div className={cx('absolute line-tight', styles.caption)}>
+                {hasImage ? <span className="text-serif text-md text-clamp-2">{productTitle}</span> : null}
+                {authorText ? (
+                    <span className={authorClass} ref={authorRef}>
+                        {authorText}
+                    </span>
+                ) : null}
+            </div>
         </div>
     );
 }

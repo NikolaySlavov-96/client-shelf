@@ -1,7 +1,9 @@
 .wrap {
-  max-width: var(--page-max-form);
-  margin: 0 auto;
-  padding: var(--spacing-36) var(--spacing-40);
+  --preview-gap: var(--spacing-24);
+  max-width: calc(var(--page-max-form) + var(--book-width) + var(--preview-gap));
+  margin-inline: auto;
+  padding-block: var(--spacing-24);
+  padding-inline: var(--spacing-16);
 }
 
 .header {
@@ -15,19 +17,28 @@
   color: var(--ink);
 }
 
-.card {
-  background: var(--white);
-  border: var(--border-default);
-  border-radius: var(--radius-lg);
+.layout {
+  gap: var(--preview-gap);
+  align-items: flex-start;
+}
+
+.preview {
+  width: var(--book-width);
+  height: var(--book-height);
+}
+
+.preview__cover {
+  width: 100%;
+}
+
+.preview__spine {
+  width: var(--book-spine-width);
+}
+
+.layout .card {
+  min-width: 0;
+  flex-basis: var(--select-md);
   padding: var(--spacing-32);
-}
-
-.form {
-  gap: var(--spacing-16);
-}
-
-.field {
-  gap: var(--spacing-4);
 }
 
 .field__label {
@@ -38,7 +49,9 @@
 }
 
 .field__input {
-  padding: var(--spacing-8) var(--spacing-12);
+  min-width: 0;
+  padding-block: var(--spacing-8);
+  padding-inline: var(--spacing-12);
   border-radius: var(--radius-sm);
   border: var(--border-default);
   background: var(--cream-2);
@@ -59,8 +72,9 @@
   color: var(--ink-3);
 }
 
-@media (max-width: 640px) {
+@media (min-width: 640px) {
   .wrap {
-    padding: var(--spacing-24) var(--spacing-16);
+    padding-block: var(--spacing-36);
+    padding-inline: var(--spacing-40);
   }
 }

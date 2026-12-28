@@ -1,3 +1,5 @@
+import type { ICreateProductRequest, IGetProductResponse } from '~/services/ProductService.interface';
+
 export interface IState {
     id: number;
     stateName: string;
@@ -9,23 +11,8 @@ export interface IAuthor {
     name: string;
 }
 
-export interface IProduct {
-    productId: number;
-    productType: string;
-    productStatus: boolean;
-    productTitle: string;
-    pages: number | null;
-    publishedYear: number | null;
-    description: string | null;
+export interface IProduct extends IGetProductResponse {
     statusId?: number | null;
-    ratingAverage?: number;
-    ratingCount?: number;
-    authors: IAuthor[];
-    authorsSeparator: string;
-    fileUrl: string;
-    fileId: number;
-    fileSrc: string;
-    statusHistory?: IStatusHistoryEntry[];
 }
 
 export interface IProductRating {
@@ -72,12 +59,7 @@ export interface IFetchQueryParams extends IFetchSearchParams {
 }
 
 export interface IAddProductWithImage {
-    data: {
-        authors: string[];
-        authorsSeparator?: string;
-        productTitle: string;
-        genre: string;
-    };
+    data: Omit<ICreateProductRequest, 'filesId'>;
     fileDate: {
         file: File;
         name: string;

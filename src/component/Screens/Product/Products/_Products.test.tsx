@@ -2,15 +2,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { useStoreZ } from '~/hooks';
+import { EBrowseMode } from '~/Types/Components';
+
 import Products from './_Products';
 
 const mockFetchProducts = jest.fn();
-
-let storeValue: Record<string, unknown>;
-
-jest.mock('../../../../hooks', () => ({
-    useStoreZ: () => storeValue,
-}));
 
 const MOCK_STATES = [
     { id: 101, stateName: 'Read', symbol: '' },
@@ -28,16 +25,17 @@ const renderProducts = () =>
 describe('Products status filter', () => {
     beforeEach(() => {
         mockFetchProducts.mockReset();
-        storeValue = {
-            products: { count: 0, rows: [] },
-            fetchProducts: mockFetchProducts,
-            pageLimit: 10,
-            isLoadingProducts: false,
-            isAuthenticated: true,
-            addingProductState: jest.fn(),
-            productStates: MOCK_STATES,
+        useStoreZ.setState({
+            browseMode: EBrowseMode.PAGED,
             fetchAllProductStates: jest.fn(),
-        };
+            fetchProducts: mockFetchProducts,
+            isAuthenticated: true,
+            productStates: MOCK_STATES,
+        });
+    });
+
+    afterEach(() => {
+        useStoreZ.setState(useStoreZ.getInitialState());
     });
 
     it('fetches with statusId = null on initial render', () => {
@@ -56,7 +54,7 @@ describe('Products status filter', () => {
     });
 
     it('hides status filters for guests', () => {
-        storeValue.isAuthenticated = false;
+        useStoreZ.setState({ isAuthenticated: false });
         renderProducts();
         MOCK_STATES.forEach((s) => {
             expect(screen.queryByRole('button', { name: s.stateName })).toBeNull();

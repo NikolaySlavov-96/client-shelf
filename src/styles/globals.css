@@ -160,6 +160,7 @@ p {
   --grid-min-160: 160px;
   --grid-min-180: 180px;
   --book-height: 200px;
+  --book-spine-width: var(--spacing-40);
   --book-width: 136px;
   --shelf-height: calc(var(--book-height) + var(--spacing-64));
   --shelf-edge: var(--spacing-24);

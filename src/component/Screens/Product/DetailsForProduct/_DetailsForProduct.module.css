@@ -37,6 +37,23 @@
   align-items: start;
 }
 
+.preview {
+  height: var(--book-cover-detail);
+}
+
+.cover {
+  width: 100%;
+}
+
+.cover.spine {
+  width: var(--book-spine-width);
+}
+
+.badge {
+  top: var(--spacing-8);
+  right: var(--spacing-8);
+}
+
 .info__genre {
   font-size: var(--text-xs);
   letter-spacing: var(--tracking-wider);
@@ -174,6 +191,10 @@
 }
 
 @media (max-width: 768px) {
+  .preview {
+    height: var(--book-cover-detail-sm);
+  }
+
   .grid {
     grid-template-columns: 1fr;
   }

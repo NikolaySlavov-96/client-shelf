@@ -1,7 +1,12 @@
+import { MemoryRouter } from 'react-router-dom';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { TEXTS } from '~/constants';
+
+import { useStoreZ } from '~/hooks';
+import type { IProduct } from '~/Store/Slicers/ProductSlicer.interface';
+import { EBookOrientation } from '~/Types/Components';
 
 import ShelfCard from './ShelfCard';
 
@@ -13,21 +18,49 @@ jest.mock('../../../Toasts', () => ({
     Toast: (args: unknown) => mockToast(args),
 }));
 
-const baseProps = {
-    productId: 7,
-    productTitle: 'Dune',
+const readStatus = { id: 1, stateName: 'Read', symbol: '' };
+const book: IProduct = {
     authors: [{ id: 1, name: 'Frank Herbert' }],
-    statusId: 1,
+    authorsSeparator: ', ',
+    description: null,
+    fileId: 1,
+    fileSrc: 'Dune cover',
+    fileUrl: '/dune.png',
+    orientation: EBookOrientation.SPINE,
+    pages: null,
+    productId: 7,
+    productStatus: true,
+    productTitle: 'Dune',
+    productType: '',
+    publishedYear: null,
+    statusId: readStatus.id,
+};
+
+const openBook = async (onRemove?: (productId: number) => void) => {
+    const user = userEvent.setup();
+    render(
+        <MemoryRouter>
+            <ShelfCard book={book} onRemove={onRemove} />
+        </MemoryRouter>,
+    );
+    await user.hover(screen.getByRole('link', { name: book.productTitle }));
+    return user;
 };
 
 describe('ShelfCard remove', () => {
     beforeEach(() => {
         mockToastWithButton.mockReset();
         mockToast.mockReset();
+        useStoreZ.setState({ productStates: [readStatus] });
     });
 
-    it('does not render the remove button without onRemove', () => {
-        render(<ShelfCard {...baseProps} />);
+    afterEach(() => {
+        useStoreZ.setState(useStoreZ.getInitialState());
+    });
+
+    it('does not render the remove button without onRemove', async () => {
+        await openBook();
+        expect(screen.getByText(readStatus.stateName)).toBeTruthy();
         expect(screen.queryByRole('button', { name: new RegExp(TEXTS.PROFILE_REMOVE) })).toBeNull();
     });
 
@@ -35,10 +68,10 @@ describe('ShelfCard remove', () => {
         mockToastWithButton.mockResolvedValue({ isConfirmed: true });
         const onRemove = jest.fn();
 
-        render(<ShelfCard {...baseProps} onRemove={onRemove} />);
-        await userEvent.click(screen.getByRole('button', { name: new RegExp(TEXTS.PROFILE_REMOVE) }));
+        const user = await openBook(onRemove);
+        await user.click(screen.getByRole('button', { name: new RegExp(TEXTS.PROFILE_REMOVE) }));
 
-        await waitFor(() => expect(onRemove).toHaveBeenCalledWith(7));
+        await waitFor(() => expect(onRemove).toHaveBeenCalledWith(book.productId));
         expect(mockToast).toHaveBeenCalled();
     });
 
@@ -46,8 +79,8 @@ describe('ShelfCard remove', () => {
         mockToastWithButton.mockResolvedValue({ isConfirmed: false });
         const onRemove = jest.fn();
 
-        render(<ShelfCard {...baseProps} onRemove={onRemove} />);
-        await userEvent.click(screen.getByRole('button', { name: new RegExp(TEXTS.PROFILE_REMOVE) }));
+        const user = await openBook(onRemove);
+        await user.click(screen.getByRole('button', { name: new RegExp(TEXTS.PROFILE_REMOVE) }));
 
         await waitFor(() => expect(mockToastWithButton).toHaveBeenCalled());
         expect(onRemove).not.toHaveBeenCalled();

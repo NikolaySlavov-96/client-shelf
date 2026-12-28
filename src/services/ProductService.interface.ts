@@ -1,3 +1,5 @@
+import type { EBookOrientation } from '~/Types/Components';
+
 export interface IAuthor {
     id: number;
     name: string;
@@ -18,6 +20,7 @@ interface IProduct {
     fileUrl: string;
     fileId: number;
     fileSrc: string;
+    orientation?: EBookOrientation | null;
     statusHistory?: IStatusHistoryEntry[];
 }
 
@@ -59,10 +62,11 @@ export interface IGetProductsResponse {
 
 export interface ICreateProductRequest {
     authors: string[];
-    authorsSeparator?: string;
-    productTitle: string;
     genre: string;
+    productTitle: string;
+    authorsSeparator?: string;
     filesId?: number[];
+    orientation?: EBookOrientation;
 }
 
 export interface ICreateProductResponse {
