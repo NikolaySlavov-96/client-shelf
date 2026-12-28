@@ -26,16 +26,16 @@ export const BOOK_SPINES: readonly { color: string; height: number }[] = [
 ];
 
 export const COVER_GRADIENTS: readonly string[] = [
-    'linear-gradient(145deg, #5c4b8a, #3d3366)',
-    `linear-gradient(145deg, ${C_BROWN}, #6b4528)`,
-    `linear-gradient(145deg, ${C_GREEN}, #1b4332)`,
-    `linear-gradient(145deg, ${C_SLATE}, #1f2937)`,
-    'linear-gradient(145deg, #1e6091, #0d3b6e)',
-    'linear-gradient(145deg, #7c3d3d, #5a2020)',
-    'linear-gradient(145deg, #8b1a1a, #6b1212)',
-    'linear-gradient(145deg, #4a5568, #2d3748)',
-    'linear-gradient(145deg, #6b4226, #4a2c18)',
-    'linear-gradient(145deg, #1a365d, #0f2340)',
+    'violet',
+    'brown',
+    'green',
+    'slate',
+    'blue',
+    'maroon',
+    'red',
+    'grey',
+    'umber',
+    'navy',
 ];
 
 export const getCoverGradient = (productId: number): string => COVER_GRADIENTS[productId % COVER_GRADIENTS.length];

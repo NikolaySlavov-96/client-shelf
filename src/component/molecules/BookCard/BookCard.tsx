@@ -1,15 +1,14 @@
 import { type FocusEvent, memo, type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 
-import { BookCover, Button } from '~/component/atoms';
+import { BookCover, Button, Link, List } from '~/component/atoms';
 
 import { getStatusIntervals, isSameStatus, ROUT_NAMES, statusLabelWithCount, t, TEXTS } from '~/constants';
 
 import { cx, formatAuthors } from '~/Utils';
 
 import { useStatuses, useStoreZ } from '~/hooks';
-import type { IProduct } from '~/Store/Slicers/ProductSlicer.interface';
-import { EBookOrientation } from '~/Types/Components';
+import type { IProduct, IState } from '~/Store/Slicers/ProductSlicer.interface';
+import { EBookOrientation, type IListProps } from '~/Types/Components';
 import LayoutIcon from '../LayoutIcon/_LayoutIcon';
 import StatusHistoryPopover from '../StatusHistoryPopover/StatusHistoryPopover';
 
@@ -103,22 +102,29 @@ function BookCard({ book, className, isAuthenticated, onStatusChange }: IBookCar
         if (!isSameStatus(statusId, next)) onStatusChange?.(productId, next);
     };
 
-    const statusActions =
-        isOpen && isAuthenticated
-            ? statuses.map((status) => (
-                  <StatusHistoryPopover intervals={getStatusIntervals(statusHistory, status.id)} key={status.id}>
-                      <Button
-                          aria-pressed={statusId === status.id}
-                          ariaLabel={t(TEXTS.CATALOG_STATUS, { status: status.stateName })}
-                          label={statusLabelWithCount(status, statusHistory, status.id)}
-                          onClick={handleStatusClick}
-                          size="sm"
-                          value={status.id}
-                          variant={statusId === status.id ? 'primary' : 'outline'}
-                      />
-                  </StatusHistoryPopover>
-              ))
-            : null;
+    const statusList: IListProps<IState> = {
+        data: statuses,
+        keyExtractor: (status) => String(status.id),
+        renderItem: ({ item: status }) => {
+            const isSelected = isSameStatus(statusId, status.id);
+            const ariaLabel = t(TEXTS.CATALOG_STATUS, { status: status.stateName });
+
+            return (
+                <StatusHistoryPopover intervals={getStatusIntervals(statusHistory, status.id)}>
+                    <Button
+                        aria-pressed={isSelected}
+                        ariaLabel={ariaLabel}
+                        label={statusLabelWithCount(status, statusHistory, status.id)}
+                        onClick={handleStatusClick}
+                        size="sm"
+                        value={status.id}
+                        variant={isSelected ? 'primary' : 'outline'}
+                    />
+                </StatusHistoryPopover>
+            );
+        },
+        style: 'flex-wrap gap-1',
+    };
 
     return (
         <article
@@ -130,7 +136,7 @@ function BookCard({ book, className, isAuthenticated, onStatusChange }: IBookCar
         >
             <Link
                 aria-label={productTitle}
-                className={cx(styles.book, alignRight && styles.right)}
+                className={cx('absolute overflow-hidden', styles.book, alignRight && styles.right)}
                 onClick={handleClick}
                 onFocus={handlePreview}
                 onPointerDown={handlePointerDown}
@@ -146,7 +152,13 @@ function BookCard({ book, className, isAuthenticated, onStatusChange }: IBookCar
                 />
             </Link>
             {isOpen ? (
-                <div className={cx('absolute flex-col gap-2 bg-cream', styles.details, alignRight && styles.right)}>
+                <div
+                    className={cx(
+                        'absolute flex-col gap-2 bg-cream rounded-md shadow-window',
+                        styles.details,
+                        alignRight && styles.right,
+                    )}
+                >
                     <div>
                         <p className="text-serif text-lg font-bold line-tight">{productTitle}</p>
                         <p className="text-sm text-secondary">{formatAuthors(authors, authorsSeparator)}</p>
@@ -160,7 +172,7 @@ function BookCard({ book, className, isAuthenticated, onStatusChange }: IBookCar
                         ) : null}
                     </div>
                     <LayoutIcon onChange={handleOrientationChange} orientation={orientation} />
-                    {statusActions ? <div className="flex-wrap gap-1">{statusActions}</div> : null}
+                    {isAuthenticated ? <List {...statusList} /> : null}
                 </div>
             ) : null}
         </article>

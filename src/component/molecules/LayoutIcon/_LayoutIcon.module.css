@@ -12,7 +12,8 @@
   background: var(--cream-2);
 }
 
-.options button[aria-pressed='true'] {
+.options button[aria-pressed='true'],
+.options button[aria-pressed='true']:hover {
   background: var(--accent);
   color: var(--white);
 }

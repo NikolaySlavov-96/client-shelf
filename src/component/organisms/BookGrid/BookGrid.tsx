@@ -1,5 +1,7 @@
 import { memo } from 'react';
 
+import { List } from '~/component/atoms';
+
 import { BookCard } from '~/component/molecules';
 
 import { TEXTS } from '~/constants';
@@ -7,6 +9,7 @@ import { TEXTS } from '~/constants';
 import { cx } from '~/Utils';
 
 import type { IProduct } from '~/Store/Slicers/ProductSlicer.interface';
+import type { IListProps } from '~/Types/Components';
 
 import styles from './BookGrid.module.css';
 
@@ -18,13 +21,20 @@ interface IBookGridProps {
 }
 
 function BookGrid({ books, className, isAuthenticated, onStatusChange }: IBookGridProps) {
-    if (!books.length) return <p className={styles.empty}>{TEXTS.CATALOG_EMPTY}</p>;
+    if (!books.length) {
+        return <p className={cx('text-center text-secondary text-sm', styles.empty)}>{TEXTS.CATALOG_EMPTY}</p>;
+    }
 
-    const volumes = books.map((book) => (
-        <BookCard book={book} isAuthenticated={isAuthenticated} key={book.productId} onStatusChange={onStatusChange} />
-    ));
+    const listProps: IListProps<IProduct> = {
+        data: books,
+        keyExtractor: (book) => String(book.productId),
+        renderItem: ({ item: book }) => (
+            <BookCard book={book} isAuthenticated={isAuthenticated} onStatusChange={onStatusChange} />
+        ),
+        style: cx('relative flex-wrap rounded-md', styles.shelves, className),
+    };
 
-    return <div className={cx('relative flex-wrap', styles.shelves, className)}>{volumes}</div>;
+    return <List {...listProps} />;
 }
 
 export default memo(BookGrid);

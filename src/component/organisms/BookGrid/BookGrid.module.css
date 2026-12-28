@@ -21,8 +21,8 @@
     var(--deco-accent) var(--spacing-4),
     transparent var(--spacing-6)
   );
-  --recess: inset var(--spacing-16) 0 var(--spacing-24) var(--shelf-shade),
-    inset calc(-1 * var(--spacing-16)) 0 var(--spacing-24) var(--shelf-shade);
+  --shelf-shadow: inset var(--spacing-16) 0 var(--spacing-24) var(--shelf-shade),
+    inset calc(-1 * var(--spacing-16)) 0 var(--spacing-24) var(--shelf-shade), var(--shadow-card);
   --surface: var(--grain), var(--wood);
   --tile: 100% var(--shelf-height);
   container-type: inline-size;
@@ -30,16 +30,12 @@
   background-size: var(--tile);
   border-inline: var(--shelf-board);
   border-top: var(--shelf-board);
-  border-radius: var(--radius-md);
-  box-shadow: var(--recess), var(--shadow-card);
+  box-shadow: var(--shelf-shadow);
   column-gap: var(--spacing-4);
   padding-inline: var(--spacing-10);
   isolation: isolate;
 }
 
 .empty {
-  text-align: center;
-  color: var(--ink-2);
-  font-size: var(--text-sm);
   padding-block: var(--spacing-48);
 }

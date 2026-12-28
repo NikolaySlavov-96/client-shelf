@@ -1,5 +1,7 @@
 import { memo } from 'react';
 
+import { Button } from '~/component/atoms';
+
 import { TEXTS } from '~/constants';
 
 import { cx } from '~/Utils';
@@ -24,22 +26,20 @@ function LayoutIcon({ className, onChange, orientation }: ILayoutIconProps) {
             className={cx('flex rounded-md border-med bg-white', styles.options, className)}
             role="group"
         >
-            <button
+            <Button
                 aria-pressed={orientation === EBookOrientation.COVER}
                 className="flex-1 text-sm font-medium"
+                label={TEXTS.CATALOG_ORIENTATION_COVER}
                 onClick={handleCover}
-                type="button"
-            >
-                {TEXTS.CATALOG_ORIENTATION_COVER}
-            </button>
-            <button
+                variant="text"
+            />
+            <Button
                 aria-pressed={orientation === EBookOrientation.SPINE}
                 className="flex-1 text-sm font-medium"
+                label={TEXTS.CATALOG_ORIENTATION_SPINE}
                 onClick={handleSpine}
-                type="button"
-            >
-                {TEXTS.CATALOG_ORIENTATION_SPINE}
-            </button>
+                variant="text"
+            />
         </div>
     );
 }
