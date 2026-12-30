@@ -7,7 +7,7 @@ import { BookGrid } from '~/component/organisms';
 
 import { SEARCH_NAME, TEXTS } from '~/constants';
 
-import { useInfiniteScroll, useStoreZ } from '~/hooks';
+import { useInfiniteScroll, useStatuses, useStoreZ } from '~/hooks';
 import { EBrowseMode } from '~/Types/Components';
 
 import styles from './_Products.module.css';
@@ -33,11 +33,10 @@ const Products = () => {
         isLoadingProducts,
         isAuthenticated,
         addingProductState,
-        productStates,
-        fetchAllProductStates,
         browseMode,
         setBrowseMode,
     } = useStoreZ();
+    const { statuses: productStates } = useStatuses();
 
     const lastQueryKeyRef = useRef<string | null>(null);
     const renderedQueryKeyRef = useRef<string | null>(null);
@@ -126,10 +125,9 @@ const Products = () => {
 
     const handleStatusChange = useCallback(
         (productId: number, newStatusId: number) => {
-            const activeFilterId = isAuthenticated && activeFilter !== ALL_FILTER ? Number(activeFilter) : null;
-            addingProductState(String(productId), String(newStatusId), activeFilterId);
+            addingProductState(String(productId), String(newStatusId), statusId);
         },
-        [addingProductState, isAuthenticated, activeFilter],
+        [addingProductState, statusId],
     );
 
     const sentinelRef = useInfiniteScroll({
@@ -161,10 +159,6 @@ const Products = () => {
             updateParams((params) => params.set(SEARCH_NAME.MODE, mode), { replace: true });
         }
     }, [mode, searchParams, updateParams]);
-
-    useEffect(() => {
-        fetchAllProductStates();
-    }, [fetchAllProductStates]);
 
     useEffect(() => {
         const queryChanged = lastQueryKeyRef.current !== queryKey;

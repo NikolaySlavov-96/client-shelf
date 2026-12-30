@@ -1,12 +1,17 @@
-const C_BROWN = '#8b5e3c';
-const C_TAN = '#c49a6c';
-const C_SLATE = '#374151';
-const C_GREEN = '#2d6a4f';
-const C_INDIGO = '#5c6bc0';
-const C_ORANGE = '#e67e22';
-const C_STONE = '#9c9690';
+interface IBookSpine {
+    color: string;
+    height: number;
+}
 
-export const NOT_FOUND_SPINES: readonly { color: string; height: number }[] = [
+const C_BROWN = 'var(--accent)';
+const C_TAN = 'var(--accent-2)';
+const C_SLATE = 'var(--spine-slate)';
+const C_GREEN = 'var(--spine-green)';
+const C_INDIGO = 'var(--spine-indigo)';
+const C_ORANGE = 'var(--spine-orange)';
+const C_STONE = 'var(--ink-3)';
+
+export const NOT_FOUND_SPINES: readonly IBookSpine[] = [
     { color: C_BROWN, height: 70 },
     { color: C_TAN, height: 90 },
     { color: C_SLATE, height: 110 },
@@ -16,7 +21,7 @@ export const NOT_FOUND_SPINES: readonly { color: string; height: number }[] = [
     { color: C_STONE, height: 95 },
 ];
 
-export const BOOK_SPINES: readonly { color: string; height: number }[] = [
+export const BOOK_SPINES: readonly IBookSpine[] = [
     { color: C_BROWN, height: 92 },
     { color: C_TAN, height: 78 },
     { color: C_INDIGO, height: 100 },

@@ -24,13 +24,7 @@ interface IProduct {
     statusHistory?: IStatusHistoryEntry[];
 }
 
-export interface IGetProductRatingResponse {
-    average: number;
-    count: number;
-    userRating: number;
-}
-
-export interface IRateProductResponse {
+export interface IProductRating {
     average: number;
     count: number;
     userRating: number;
@@ -48,10 +42,13 @@ export type IGetProductRequest = Record<string, never>;
 
 export type IGetProductResponse = IProduct;
 
-export interface IGetProductsRequest {
+export interface IProductSearchRequest {
     limit: number;
     page: number;
     searchContent: string;
+}
+
+export interface IGetProductsRequest extends IProductSearchRequest {
     statusId?: number | null;
 }
 
@@ -76,12 +73,6 @@ export interface ICreateProductResponse {
 export type IEditProductRequest = Record<string, never>;
 
 export type IEditProductResponse = Record<string, never>;
-
-export interface ISearchProductByEmailRequest {
-    searchContent: string;
-    page: number;
-    limit: number;
-}
 
 interface IProductEmailType extends IProduct {
     email: string;

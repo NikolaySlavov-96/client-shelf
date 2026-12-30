@@ -1,16 +1,17 @@
-import { memo, useCallback, useEffect, useState } from 'react';
+import { type ChangeEvent, memo, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { Badge, BookCover, Button, List, StarRating } from '~/component/atoms';
 
-import { StatusHistoryPopover } from '~/component/molecules';
+import { BookStatusActions } from '~/component/molecules';
 
-import { getStatusIntervals, isSameStatus, ROUT_NAMES, statusLabelWithCount, TEXTS } from '~/constants';
+import { ROUT_NAMES, TEXTS } from '~/constants';
+import { createEnterHandler } from '~/constants/_form';
 
-import { cx, formatAuthors } from '~/Utils';
+import { cx, getBookCover } from '~/Utils';
 
-import { useStatuses, useStoreZ } from '~/hooks';
-import { EBookOrientation } from '~/Types/Components';
+import { useStoreZ } from '~/hooks';
+import type { IListProps } from '~/Types/Components';
 
 import { getProductDetailStats } from './_DetailsForProduct.config';
 import styles from './_DetailsForProduct.module.css';
@@ -20,8 +21,6 @@ const DetailsForProduct = () => {
     const navigate = useNavigate();
     const [shareEmail, setShareEmail] = useState('');
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-
-    const { statuses } = useStatuses();
 
     const {
         isAuthenticated,
@@ -38,8 +37,7 @@ const DetailsForProduct = () => {
     } = useStoreZ();
 
     const currentStatusId = productState?.stateId ?? 0;
-    const authorText = formatAuthors(productById?.authors, productById?.authorsSeparator);
-    const isSpine = productById?.orientation === EBookOrientation.SPINE;
+    const { cover, isSpine } = getBookCover(productById, isPreviewOpen);
     const coverClass = cx('rounded-lg border-default', styles.cover, isSpine && !isPreviewOpen && styles.spine);
     const handlePreview = () => setIsPreviewOpen(true);
     const handleClosePreview = () => setIsPreviewOpen(false);
@@ -48,10 +46,9 @@ const DetailsForProduct = () => {
 
     const handleStatusChange = useCallback(
         (statusId: number) => {
-            if (isSameStatus(currentStatusId, statusId)) return;
             if (id) addingProductState(id, String(statusId));
         },
-        [id, addingProductState, currentStatusId],
+        [id, addingProductState],
     );
 
     const handleRate = useCallback(
@@ -67,6 +64,9 @@ const DetailsForProduct = () => {
         navigate(`${ROUT_NAMES.REVIEW_PRODUCTS_BY_EMAIL.replace(':email', '')}${encodeURIComponent(trimmed)}`);
     }, [shareEmail, navigate]);
 
+    const handleShareChange = (event: ChangeEvent<HTMLInputElement>) => setShareEmail(event.currentTarget.value);
+    const handleShareKeyDown = createEnterHandler(handleShareSubmit);
+
     const hasId = id && id !== '0';
     useEffect(() => {
         if (hasId) {
@@ -81,11 +81,26 @@ const DetailsForProduct = () => {
         }
     }, [id, hasId, email, fetchProductState]);
 
+    const stats = getProductDetailStats({
+        pages: productById?.pages,
+        publishedYear: productById?.publishedYear,
+        rating: productRating,
+    });
+    const statsList: IListProps<(typeof stats)[number]> = {
+        data: stats,
+        keyExtractor: (stat) => stat.id,
+        renderItem: ({ item: stat }) => (
+            <div className={cx('flex-col', styles.stat)}>
+                <span className={styles.stat__value}>{stat.value}</span>
+                <span className={styles.stat__label}>{stat.label}</span>
+            </div>
+        ),
+        style: styles.stats,
+    };
+
     return (
-        <main className={styles.wrap}>
-            <button className={styles.back} onClick={handleBack} type="button">
-                {TEXTS.DETAIL_BACK}
-            </button>
+        <div className={styles.wrap}>
+            <Button className={styles.back} label={TEXTS.DETAIL_BACK} onClick={handleBack} variant="unstyled" />
 
             {isLoadingProduct ? (
                 <div className={styles.loading}>{TEXTS.COMMON_LOADING}</div>
@@ -99,15 +114,7 @@ const DetailsForProduct = () => {
                         onPointerLeave={handleClosePreview}
                         tabIndex={isSpine ? 0 : undefined}
                     >
-                        <BookCover
-                            authorText={authorText}
-                            className={coverClass}
-                            fileSrc={productById?.fileSrc}
-                            fileUrl={Number.isInteger(productById?.fileId) ? productById?.fileUrl : undefined}
-                            productId={productById?.productId}
-                            productTitle={productById?.productTitle ?? ''}
-                            variant={isPreviewOpen ? EBookOrientation.COVER : productById?.orientation}
-                        />
+                        <BookCover {...cover} className={coverClass} />
                         {currentStatusId ? (
                             <Badge
                                 badgeStyle="solid"
@@ -122,23 +129,9 @@ const DetailsForProduct = () => {
                             {productById?.productType || TEXTS.COMMON_PLACEHOLDER_VALUE}
                         </p>
                         <h1 className={styles.info__title}>{productById?.productTitle}</h1>
-                        <p className={styles.info__author}>{authorText}</p>
+                        <p className={styles.info__author}>{cover.authorText}</p>
 
-                        <List
-                            data={getProductDetailStats({
-                                pages: productById?.pages,
-                                publishedYear: productById?.publishedYear,
-                                rating: productRating,
-                            })}
-                            keyExtractor={(stat) => stat.id}
-                            style={styles.stats}
-                            renderItem={({ item: stat }) => (
-                                <div className={`flex-col ${styles.stat}`}>
-                                    <span className={styles.stat__value}>{stat.value}</span>
-                                    <span className={styles.stat__label}>{stat.label}</span>
-                                </div>
-                            )}
-                        />
+                        <List {...statsList} />
 
                         <p className={styles.desc}>{productById?.description ?? TEXTS.DETAIL_DESC_PLACEHOLDER}</p>
 
@@ -156,23 +149,12 @@ const DetailsForProduct = () => {
 
                                 <div className={styles.actions}>
                                     <p className={styles.actions__label}>{TEXTS.DETAIL_ADD_TO_SHELF}</p>
-                                    <List
-                                        data={statuses}
-                                        keyExtractor={(s) => String(s.id)}
-                                        style={styles.actions__btns}
-                                        renderItem={({ item: s }) => (
-                                            <StatusHistoryPopover
-                                                intervals={getStatusIntervals(productState?.statusHistory, s.id)}
-                                            >
-                                                <Button
-                                                    label={statusLabelWithCount(s, productState?.statusHistory, s.id)}
-                                                    variant={currentStatusId === s.id ? 'primary' : 'outline'}
-                                                    size="md"
-                                                    onClick={() => handleStatusChange(s.id)}
-                                                    ariaLabel={`${TEXTS.DETAIL_ADD_TO_SHELF}: ${s.stateName}`}
-                                                />
-                                            </StatusHistoryPopover>
-                                        )}
+                                    <BookStatusActions
+                                        className={styles.actions__btns}
+                                        onStatusChange={handleStatusChange}
+                                        size="md"
+                                        statusHistory={productState?.statusHistory}
+                                        statusId={currentStatusId}
                                     />
                                 </div>
 
@@ -184,18 +166,17 @@ const DetailsForProduct = () => {
                                             type="email"
                                             placeholder={TEXTS.DETAIL_SHARE_PLACEHOLDER}
                                             value={shareEmail}
-                                            onChange={(e) => setShareEmail(e.target.value)}
-                                            onKeyDown={(e) => (e.key === 'Enter' ? handleShareSubmit() : undefined)}
+                                            onChange={handleShareChange}
+                                            onKeyDown={handleShareKeyDown}
                                             aria-label={TEXTS.DETAIL_SHARE_LABEL}
                                         />
-                                        <button
+                                        <Button
                                             className={styles.share__btn}
+                                            isDisabled={!shareEmail.trim()}
+                                            label={TEXTS.DETAIL_SHARE_BTN}
                                             onClick={handleShareSubmit}
-                                            type="button"
-                                            disabled={!shareEmail.trim()}
-                                        >
-                                            {TEXTS.DETAIL_SHARE_BTN}
-                                        </button>
+                                            variant="unstyled"
+                                        />
                                     </div>
                                 </div>
                             </>
@@ -203,7 +184,7 @@ const DetailsForProduct = () => {
                     </div>
                 </div>
             )}
-        </main>
+        </div>
     );
 };
 

@@ -14,6 +14,7 @@ const mockToastWithButton = jest.fn();
 const mockToast = jest.fn();
 
 jest.mock('../../../Toasts', () => ({
+    ...jest.requireActual('../../../Toasts'),
     ToastWithButton: (args: unknown) => mockToastWithButton(args),
     Toast: (args: unknown) => mockToast(args),
 }));
@@ -36,7 +37,7 @@ const book: IProduct = {
     statusId: readStatus.id,
 };
 
-const openBook = async (onRemove?: (productId: number) => void) => {
+const openBook = async (onRemove?: (productId: number) => Promise<boolean>) => {
     const user = userEvent.setup();
     render(
         <MemoryRouter>
@@ -64,15 +65,35 @@ describe('ShelfCard remove', () => {
         expect(screen.queryByRole('button', { name: new RegExp(TEXTS.PROFILE_REMOVE) })).toBeNull();
     });
 
-    it('calls onRemove when the user confirms', async () => {
+    it('shows success only after the confirmed removal succeeds', async () => {
         mockToastWithButton.mockResolvedValue({ isConfirmed: true });
-        const onRemove = jest.fn();
+        let finishRemoval: ((removed: boolean) => void) | undefined;
+        const onRemove = jest.fn(
+            () =>
+                new Promise<boolean>((resolve) => {
+                    finishRemoval = resolve;
+                }),
+        );
 
         const user = await openBook(onRemove);
         await user.click(screen.getByRole('button', { name: new RegExp(TEXTS.PROFILE_REMOVE) }));
 
         await waitFor(() => expect(onRemove).toHaveBeenCalledWith(book.productId));
-        expect(mockToast).toHaveBeenCalled();
+        expect(mockToast).not.toHaveBeenCalled();
+        finishRemoval?.(true);
+        await waitFor(() =>
+            expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: TEXTS.TOAST_REMOVE_SUCCESS })),
+        );
+    });
+
+    it('does not show success when removal fails', async () => {
+        mockToastWithButton.mockResolvedValue({ isConfirmed: true });
+        const onRemove = jest.fn().mockResolvedValue(false);
+        const user = await openBook(onRemove);
+        await user.click(screen.getByRole('button', { name: new RegExp(TEXTS.PROFILE_REMOVE) }));
+
+        expect(onRemove).toHaveBeenCalledWith(book.productId);
+        expect(mockToast).not.toHaveBeenCalled();
     });
 
     it('does not call onRemove when the user cancels', async () => {

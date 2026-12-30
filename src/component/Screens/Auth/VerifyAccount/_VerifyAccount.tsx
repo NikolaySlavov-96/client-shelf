@@ -12,13 +12,6 @@ const VerifyAccount = () => {
     const { verifyToken } = useParams();
     const { verifyAccountWithToken } = useStoreZ();
 
-    const verify = useCallback(
-        async (t: string) => {
-            await verifyAccountWithToken(t);
-        },
-        [verifyAccountWithToken],
-    );
-
     const onAction = useCallback(
         (state: 'success' | 'error') => navigate(state === 'success' ? ROUT_NAMES.LOGIN : ROUT_NAMES.HOME),
         [navigate],
@@ -27,7 +20,7 @@ const VerifyAccount = () => {
     return (
         <VerifyStatusScreen
             token={verifyToken}
-            verify={verify}
+            verify={verifyAccountWithToken}
             titles={{
                 verifying: TEXTS.COMMON_LOADING,
                 success: TEXTS.TOAST_REGISTER_SUCCESS,

@@ -1,6 +1,6 @@
-import { type ChangeEvent, type FormEvent, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type FormEvent, memo, useCallback, useEffect, useState } from 'react';
 
-import { BookCover, Button, List } from '~/component/atoms';
+import { BookCover, Button, FormField, List } from '~/component/atoms';
 
 import { ChipsInput, LayoutIcon } from '~/component/molecules';
 
@@ -29,12 +29,11 @@ const separatorOptions = AUTHORS_SEPARATOR_OPTIONS.map(({ label, value }) => (
 ));
 
 const CreateProduct = () => {
-    const { addProductWithImage, isProductAdded, isLoadingProductAddition } = useStoreZ();
+    const { addProductWithImage, isLoadingProductAddition } = useStoreZ();
 
     const [values, setValues] = useState<ICreateProductValues>(CREATE_PRODUCT_INITIAL_VALUES);
     const [file, setFile] = useState<File | undefined>(undefined);
     const [fileUrl, setFileUrl] = useState<string>();
-    const wasAdding = useRef(false);
 
     useEffect(() => {
         if (!file) return;
@@ -67,38 +66,26 @@ const CreateProduct = () => {
     };
 
     const handleSubmit = useCallback(
-        (e: FormEvent) => {
+        async (e: FormEvent) => {
             e.preventDefault();
             if (!file) return;
             const { fileName, ...book } = values;
-            addProductWithImage(book, { file, name: fileName });
+            const created = await addProductWithImage(book, { file, name: fileName });
+            if (created) InformationToast({ title: TEXTS.TOAST_IMAGE_SUCCESS, typeIcon: ESwalIcon.SUCCESS });
         },
         [values, file, addProductWithImage],
     );
 
-    useEffect(() => {
-        if (wasAdding.current && !isLoadingProductAddition) {
-            InformationToast(
-                isProductAdded
-                    ? { title: TEXTS.TOAST_IMAGE_SUCCESS, typeIcon: ESwalIcon.SUCCESS }
-                    : { title: TEXTS.TOAST_GENERIC_ERROR, typeIcon: ESwalIcon.ERROR },
-            );
-        }
-        wasAdding.current = isLoadingProductAddition;
-    }, [isLoadingProductAddition, isProductAdded]);
-
     const fields: IListProps<TCreateProductFieldConfig> = {
         data: CREATE_PRODUCT_FIELDS,
         keyExtractor: (field) => field.id,
-        renderItem: ({ item: field }) => (
-            <div className="flex-col gap-1">
-                <label className={styles.field__label} htmlFor={field.id}>
-                    {field.label}
-                </label>
-                {field.kind === 'text' ? (
-                    <input
-                        className={styles.field__input}
-                        id={field.id}
+        renderItem: ({ item: field }) => {
+            const { id, label } = field;
+            if (field.kind === 'text') {
+                return (
+                    <FormField
+                        id={id}
+                        label={label}
                         name={field.key}
                         onChange={handleTextChange}
                         placeholder={field.placeholder}
@@ -106,42 +93,36 @@ const CreateProduct = () => {
                         type="text"
                         value={values[field.key]}
                     />
-                ) : field.kind === 'chips' ? (
-                    <ChipsInput
-                        ariaLabel={field.label}
-                        id={field.id}
-                        onChange={handleAuthorsChange}
-                        placeholder={field.placeholder}
-                        values={values.authors}
-                    />
-                ) : field.kind === 'select' ? (
-                    <select
-                        className={styles.field__input}
-                        id={field.id}
-                        name={field.key}
-                        onChange={handleTextChange}
-                        value={values[field.key]}
-                    >
-                        {separatorOptions}
-                    </select>
-                ) : (
-                    <input
-                        accept={field.accept}
-                        className={styles.field__input}
-                        id={field.id}
-                        onChange={handleFileChange}
-                        type="file"
-                    />
-                )}
-            </div>
-        ),
+                );
+            }
+
+            return (
+                <FormField id={id} label={label}>
+                    {field.kind === 'chips' ? (
+                        <ChipsInput
+                            ariaLabel={label}
+                            id={id}
+                            onChange={handleAuthorsChange}
+                            placeholder={field.placeholder}
+                            values={values.authors}
+                        />
+                    ) : field.kind === 'select' ? (
+                        <select id={id} name={field.key} onChange={handleTextChange} value={values[field.key]}>
+                            {separatorOptions}
+                        </select>
+                    ) : (
+                        <input accept={field.accept} id={id} onChange={handleFileChange} type="file" />
+                    )}
+                </FormField>
+            );
+        },
         style: 'flex-col',
     };
     const isSpine = values.orientation === EBookOrientation.SPINE;
     const isDisabled = values.authors.length === 0 || !values.productTitle || !file;
 
     return (
-        <main className={styles.wrap}>
+        <section className={styles.wrap}>
             <header className={styles.header}>
                 <h1 className={styles.header__title}>{TEXTS.CREATE_TITLE}</h1>
             </header>
@@ -173,7 +154,7 @@ const CreateProduct = () => {
                     />
                 </form>
             </div>
-        </main>
+        </section>
     );
 };
 

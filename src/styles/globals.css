@@ -63,6 +63,10 @@ p {
   --deco-accent-2: color-mix(in srgb, var(--accent-2) 8%, transparent);
   --deco-accent: color-mix(in srgb, var(--accent) 10%, transparent);
   --white-muted: color-mix(in srgb, var(--white) 45%, transparent);
+  --spine-slate: #374151;
+  --spine-green: #2d6a4f;
+  --spine-indigo: #5c6bc0;
+  --spine-orange: #e67e22;
 
   /* Status — light (for badges in lists) */
   --status-read-bg: #d1fae5;
@@ -187,6 +191,7 @@ p {
   --support-room-min-width: 320px;
 
   /* --- Z-index --- */
+  --z-content: 1;
   --z-dropdown: 99;
   --z-nav: 100;
   --z-chat: 200;
@@ -234,6 +239,7 @@ p {
 
   /* Durations (for property-specific transitions / animations) */
   --duration-bar: 0.4s;
+  --transition-bar: width var(--duration-bar) ease;
   --duration-fade: 1s;
   --duration-skeleton: 2.5s;
 
@@ -274,6 +280,9 @@ body {
 /* ===== LAYOUT UTILITIES ===== */
 .flex {
   display: flex;
+}
+.inline-flex {
+  display: inline-flex;
 }
 .flex-col {
   display: flex;

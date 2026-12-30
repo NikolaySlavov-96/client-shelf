@@ -4,9 +4,9 @@ import { Button } from '~/component/atoms';
 
 import BookGrid from '~/component/organisms/BookGrid/BookGrid';
 
-import { MODAL_NAMES, TEXTS } from '~/constants';
+import { ALL_STATUS_ID, MODAL_NAMES, TEXTS } from '~/constants';
 
-import { cx } from '~/Utils';
+import { cx, toShelfBook } from '~/Utils';
 
 import { useStoreZ } from '~/hooks';
 import type { IProduct } from '~/Store/Slicers/ProductSlicer.interface';
@@ -17,6 +17,7 @@ type TSearchScope = 'catalog' | 'shelf' | 'friend';
 const SUGGESTION_LIMIT = 6;
 
 export interface ISearchModalPayload {
+    activeStatusId: number;
     scope?: TSearchScope;
 }
 
@@ -31,36 +32,42 @@ function SearchModal() {
         productByEmail,
         fetchProductSearch,
         addingProductState,
+        updateShelfStatus,
         isAuthenticated,
         pageLimit,
     } = useStoreZ();
 
     const [query, setQuery] = useState('');
     const [debouncedQuery, setDebouncedQuery] = useState('');
-    const [pickedStatus, setPickedStatus] = useState<Record<number, number>>({});
+    const [friendPicks, setFriendPicks] = useState<Record<number, number>>({});
     const inputRef = useRef<HTMLInputElement>(null);
 
     const isOpen = isVisible && modalName === MODAL_NAMES.SEARCH;
-    const requestedScope =
-        typeof modalPayload === 'object' && modalPayload && 'scope' in modalPayload ? modalPayload.scope : undefined;
+    const payload = modalPayload && typeof modalPayload === 'object' ? modalPayload : null;
+    const requestedScope = payload && 'scope' in payload ? payload.scope : undefined;
+    const statusFilter = payload && 'activeStatusId' in payload ? payload.activeStatusId : undefined;
+    const activeStatusId = typeof statusFilter === 'number' ? statusFilter : ALL_STATUS_ID;
     const scope: TSearchScope = requestedScope === 'shelf' || requestedScope === 'friend' ? requestedScope : 'catalog';
 
     const source: IProduct[] = useMemo(() => {
         switch (scope) {
             case 'shelf':
-                return productCollection.rows;
+                return productCollection.rows.map(toShelfBook);
             case 'friend':
-                return productByEmail.rows;
+                return productByEmail.rows.map((book) => ({
+                    ...book,
+                    statusId: friendPicks[book.productId] ?? book.statusId,
+                }));
             case 'catalog':
             default:
                 return productSearch.rows;
         }
-    }, [scope, productSearch.rows, productCollection.rows, productByEmail.rows]);
+    }, [scope, productSearch.rows, productCollection.rows, productByEmail.rows, friendPicks]);
 
     useEffect(() => {
         if (isOpen) {
             setQuery('');
-            setPickedStatus({});
+            setFriendPicks({});
             setTimeout(() => inputRef.current?.focus(), 50);
         }
     }, [isOpen]);
@@ -97,17 +104,22 @@ function SearchModal() {
     const handleQueryChange = (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value);
 
     const handleAddStatus = useCallback(
-        (productId: number, statusId: number) => {
-            setPickedStatus((prev) => ({ ...prev, [productId]: statusId }));
-            addingProductState(String(productId), String(statusId));
+        async (productId: number, statusId: number) => {
+            if (scope === 'shelf') {
+                await updateShelfStatus(productId, statusId, activeStatusId);
+                return;
+            }
+
+            const saved = await addingProductState(String(productId), String(statusId), activeStatusId);
+            if (saved && scope === 'friend') setFriendPicks((prev) => ({ ...prev, [productId]: statusId }));
         },
-        [addingProductState],
+        [activeStatusId, addingProductState, scope, updateShelfStatus],
     );
 
     if (!isOpen) return null;
 
     const trimmed = query.trim().toLowerCase();
-    const filtered = !trimmed
+    const results = !trimmed
         ? source.slice(0, SUGGESTION_LIMIT)
         : scope === 'catalog'
           ? source
@@ -118,10 +130,6 @@ function SearchModal() {
             );
 
     const sectionLabel = trimmed ? TEXTS.SEARCH_RESULTS_LABEL : TEXTS.SEARCH_SUGGESTED_LABEL;
-    const results = filtered.map((book) => {
-        const statusId = pickedStatus[book.productId];
-        return statusId === undefined ? book : { ...book, statusId };
-    });
 
     return (
         <div

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 
 import { CustomerSupportChat, ModalContainer } from '../component/organisms';
@@ -21,15 +20,11 @@ import {
     UserCollection,
     VerifyAccount,
 } from '../component/Screens';
-import { useStoreZ } from '../hooks';
+import { useStatuses, useStoreZ } from '../hooks';
 
 const Navigator = () => {
-    const { fetchAllProductStates, userRole } = useStoreZ();
-
-    useEffect(() => {
-        fetchAllProductStates();
-    }, [fetchAllProductStates]);
-
+    const userRole = useStoreZ((state) => state.userRole);
+    useStatuses();
     SocketHelper();
 
     return (

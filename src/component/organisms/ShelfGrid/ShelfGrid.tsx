@@ -4,7 +4,7 @@ import ShelfCard from '~/component/molecules/ShelfCard/ShelfCard';
 
 import { TEXTS } from '~/constants';
 
-import { cx } from '~/Utils';
+import { cx, toShelfBook } from '~/Utils';
 
 import type { IProduct, IProductEmailType, IProductWithState } from '~/Store/Slicers/ProductSlicer.interface';
 import type { IListProps } from '~/Types/Components';
@@ -17,19 +17,12 @@ type TShelfBook = IProductWithState | IProductEmailType;
 interface IShelfGridProps {
     books: TShelfBook[];
     className?: string;
-    onRemove?: (productId: number) => void;
+    onRemove?: (productId: number) => Promise<boolean>;
     onStatusChange?: (productId: number, statusId: number) => void;
 }
 
 function ShelfGrid({ books, className, onRemove, onStatusChange }: IShelfGridProps) {
-    const shelfBooks = useMemo(
-        () =>
-            books.map((book) => ({
-                ...book,
-                statusId: 'productStateId' in book ? book.productStateId : book.stateId,
-            })),
-        [books],
-    );
+    const shelfBooks = useMemo(() => books.map(toShelfBook), [books]);
 
     if (!books.length) {
         return <p className={cx('text-center text-muted text-sm', styles.empty)}>{TEXTS.PROFILE_EMPTY_SHELF}</p>;

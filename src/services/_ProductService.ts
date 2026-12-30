@@ -8,15 +8,14 @@ import {
     type IEditProductResponse,
     type IGetAllProductByStateRequest,
     type IGetAllProductByStateResponse,
-    type IGetProductRatingResponse,
     type IGetProductResponse,
     type IGetProductsRequest,
     type IGetProductsResponse,
     type IGetStatesResponse,
     type IGetStatusCountsResponse,
     type IGetStatusResponse,
-    type IRateProductResponse,
-    type ISearchProductByEmailRequest,
+    type IProductRating,
+    type IProductSearchRequest,
     type ISearchProductByEmailResponse,
 } from './ProductService.interface';
 
@@ -47,7 +46,7 @@ export const searchProductByEmailOnUser = ({
     searchContent,
     page,
     limit,
-}: ISearchProductByEmailRequest): Promise<ISearchProductByEmailResponse> =>
+}: IProductSearchRequest): Promise<ISearchProductByEmailResponse> =>
     api.get(`${SEARCH}/email?email=${encodeURIComponent(searchContent)}&limit=${limit}&page=${page}`);
 
 // ProductState Services
@@ -66,8 +65,8 @@ export const addStatusOnProduct = (data: IAddingProductInLibraryRequest): Promis
 export const removeStatusFromProduct = (productId: string | number) => api.remove(`${PREFIX}/status/${productId}`);
 
 // Rating Services
-export const getProductRating = (id: string | number): Promise<IGetProductRatingResponse> =>
+export const getProductRating = (id: string | number): Promise<IProductRating> =>
     api.get(`${PREFIX}/${id}/rating`);
 
-export const rateProduct = (id: string | number, rating: number): Promise<IRateProductResponse> =>
+export const rateProduct = (id: string | number, rating: number): Promise<IProductRating> =>
     api.post(`${PREFIX}/${id}/rating`, { inputData: { rating } });

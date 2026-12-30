@@ -14,7 +14,7 @@ import styles from './ShelfCard.module.css';
 interface IShelfCardProps {
     book: IProduct;
     className?: string;
-    onRemove?: (productId: number) => void;
+    onRemove?: (productId: number) => Promise<boolean>;
     onStatusChange?: (productId: number, statusId: number) => void;
 }
 
@@ -33,8 +33,7 @@ function ShelfCard({ book, className, onRemove, onStatusChange }: IShelfCardProp
             cancelButtonTitle: TEXTS.PROFILE_REMOVE_CANCEL_BTN,
             isOutsidePress: false,
         });
-        if (result.isConfirmed) {
-            onRemove(productId);
+        if (result.isConfirmed && (await onRemove(productId))) {
             Toast({ title: TEXTS.TOAST_REMOVE_SUCCESS, typeIcon: ESwalIcon.SUCCESS });
         }
     }, [onRemove, productId]);

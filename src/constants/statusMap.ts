@@ -1,4 +1,12 @@
-import { type IStatusHistoryEntry } from '~/Store/Slicers/ProductSlicer.interface';
+import type { IStatusHistoryEntry } from '~/Store/Slicers/ProductSlicer.interface';
+
+// The All tab has no server status.
+export const ALL_STATUS_ID = 0;
+
+export const getActiveStatusId = (statusParam: string | null): number => {
+    const statusId = Number(statusParam);
+    return Number.isInteger(statusId) && statusId > 0 ? statusId : ALL_STATUS_ID;
+};
 
 export interface IStatusStyle {
     readonly solidClass: string;

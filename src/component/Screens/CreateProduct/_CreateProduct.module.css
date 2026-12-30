@@ -36,40 +36,11 @@
 }
 
 .layout .card {
+  --field-margin: 0;
+  --field-background: var(--cream-2);
   min-width: 0;
   flex-basis: var(--select-md);
   padding: var(--spacing-32);
-}
-
-.field__label {
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--ink-2);
-  letter-spacing: var(--tracking-tight);
-}
-
-.field__input {
-  min-width: 0;
-  padding-block: var(--spacing-8);
-  padding-inline: var(--spacing-12);
-  border-radius: var(--radius-sm);
-  border: var(--border-default);
-  background: var(--cream-2);
-  font-size: var(--text-sm);
-  font-family: var(--font-sans);
-  color: var(--ink);
-  outline: none;
-  transition: var(--transition-fast);
-}
-
-.field__input:focus {
-  border-color: var(--accent-2);
-  background: var(--white);
-  box-shadow: var(--shadow-focus);
-}
-
-.field__input::placeholder {
-  color: var(--ink-3);
 }
 
 @media (min-width: 640px) {

@@ -10,7 +10,9 @@ export { _ESendEvents as ESendEvents } from './_socketEvents';
 export { STORAGE_KEYS } from './_storageVariables';
 export type { IStatusInterval, IStatusStyle } from './statusMap';
 export {
+    ALL_STATUS_ID,
     countForStatus,
+    getActiveStatusId,
     getStatusIntervals,
     getStatusLabel,
     getStatusStyle,

@@ -9,16 +9,14 @@ import {
     useState,
 } from 'react';
 
-import { BookCover, Button, Link, List } from '~/component/atoms';
+import { BookCover, Link } from '~/component/atoms';
 
-import { getStatusIntervals, isSameStatus, ROUT_NAMES, statusLabelWithCount, t, TEXTS } from '~/constants';
+import { ROUT_NAMES } from '~/constants';
 
-import { cx, formatAuthors } from '~/Utils';
+import { cx, getBookCover } from '~/Utils';
 
-import { useStatuses } from '~/hooks';
-import type { IProduct, IState } from '~/Store/Slicers/ProductSlicer.interface';
-import { EBookOrientation, type IListProps } from '~/Types/Components';
-import StatusHistoryPopover from '../StatusHistoryPopover/StatusHistoryPopover';
+import type { IProduct } from '~/Store/Slicers/ProductSlicer.interface';
+import BookStatusActions from '../BookStatusActions/BookStatusActions';
 
 import styles from './BookCard.module.css';
 
@@ -35,7 +33,6 @@ const TOUCH = 'touch';
 const ESCAPE = 'Escape';
 
 function BookCard({ book, children, className, isAuthenticated, onNavigate, onStatusChange }: IBookCardProps) {
-    const { statuses } = useStatuses();
     const linkRef = useRef<HTMLAnchorElement>(null);
     const firstTap = useRef(false);
     const [isOpen, setIsOpen] = useState(false);
@@ -55,9 +52,8 @@ function BookCard({ book, children, className, isAuthenticated, onNavigate, onSt
         return () => document.removeEventListener('keydown', handleEscape);
     }, [isOpen]);
 
-    const { authors, authorsSeparator, fileId, fileSrc, fileUrl, orientation, productId, productTitle } = book;
-    const { statusHistory, statusId } = book;
-    const isSpine = orientation === EBookOrientation.SPINE;
+    const { productId, productTitle, statusHistory, statusId } = book;
+    const { cover, isSpine } = getBookCover(book, isOpen);
     const hasActions = Boolean(children || isAuthenticated);
     const cardClass = cx(
         'relative flex-shrink-0',
@@ -102,34 +98,7 @@ function BookCard({ book, children, className, isAuthenticated, onNavigate, onSt
         if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
     };
 
-    const handleStatusClick = (event: MouseEvent<HTMLButtonElement>) => {
-        const next = Number(event.currentTarget.value);
-        if (!isSameStatus(statusId, next)) onStatusChange?.(productId, next);
-    };
-
-    const statusList: IListProps<IState> = {
-        data: statuses,
-        keyExtractor: (status) => String(status.id),
-        renderItem: ({ item: status }) => {
-            const isSelected = isSameStatus(statusId, status.id);
-            const ariaLabel = t(TEXTS.CATALOG_STATUS, { status: status.stateName });
-
-            return (
-                <StatusHistoryPopover intervals={getStatusIntervals(statusHistory, status.id)}>
-                    <Button
-                        aria-pressed={isSelected}
-                        ariaLabel={ariaLabel}
-                        label={statusLabelWithCount(status, statusHistory, status.id)}
-                        onClick={handleStatusClick}
-                        size="sm"
-                        value={status.id}
-                        variant={isSelected ? 'primary' : 'outline'}
-                    />
-                </StatusHistoryPopover>
-            );
-        },
-        style: 'flex-wrap gap-1',
-    };
+    const handleStatusChange = (next: number) => onStatusChange?.(productId, next);
 
     return (
         <article
@@ -148,14 +117,7 @@ function BookCard({ book, children, className, isAuthenticated, onNavigate, onSt
                 ref={linkRef}
                 to={`${ROUT_NAMES.PRODUCT}/${productId}`}
             >
-                <BookCover
-                    authorText={formatAuthors(authors, authorsSeparator)}
-                    fileSrc={fileSrc}
-                    fileUrl={Number.isInteger(fileId) ? fileUrl : undefined}
-                    productId={productId}
-                    productTitle={productTitle}
-                    variant={isOpen ? EBookOrientation.COVER : orientation}
-                />
+                <BookCover {...cover} />
             </Link>
             {isOpen && hasActions ? (
                 <div
@@ -166,7 +128,15 @@ function BookCard({ book, children, className, isAuthenticated, onNavigate, onSt
                     )}
                 >
                     {children}
-                    {isAuthenticated ? <List {...statusList} /> : null}
+                    {isAuthenticated ? (
+                        <BookStatusActions
+                            className="flex-wrap gap-1"
+                            onStatusChange={handleStatusChange}
+                            size="sm"
+                            statusHistory={statusHistory}
+                            statusId={statusId}
+                        />
+                    ) : null}
                 </div>
             ) : null}
         </article>
