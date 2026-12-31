@@ -325,7 +325,7 @@ const createProductSlicer: StateCreator<IProductSlicer> = (set, get) => ({
         const matchesBook = createBookMatcher(productId);
         const current = products.rows.find(matchesBook) ?? productSearch.rows.find(matchesBook);
         const detailStatusId = matchesBook(productById) && productState.stateId ? productState.stateId : null;
-        const previousStatusId = current ? current.statusId ?? null : detailStatusId;
+        const previousStatusId = current ? (current.statusId ?? null) : detailStatusId;
         const change = prepareStatusChange(productId, nextStatusId, previousStatusId);
         if (!change) return false;
 

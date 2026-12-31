@@ -65,8 +65,7 @@ export const addStatusOnProduct = (data: IAddingProductInLibraryRequest): Promis
 export const removeStatusFromProduct = (productId: string | number) => api.remove(`${PREFIX}/status/${productId}`);
 
 // Rating Services
-export const getProductRating = (id: string | number): Promise<IProductRating> =>
-    api.get(`${PREFIX}/${id}/rating`);
+export const getProductRating = (id: string | number): Promise<IProductRating> => api.get(`${PREFIX}/${id}/rating`);
 
 export const rateProduct = (id: string | number, rating: number): Promise<IProductRating> =>
     api.post(`${PREFIX}/${id}/rating`, { inputData: { rating } });
