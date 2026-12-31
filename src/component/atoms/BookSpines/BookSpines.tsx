@@ -1,9 +1,8 @@
 import { memo } from 'react';
 
-import type { BOOK_SPINES } from '~/constants';
-
 import { cx } from '~/Utils';
 
+import type { BOOK_SPINES } from '~/constants';
 import type { IListProps } from '~/Types/Components';
 import List from '../List/_List';
 
