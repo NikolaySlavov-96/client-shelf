@@ -1,50 +1,77 @@
-import { memo, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
 
 import { getCoverGradient } from '~/constants';
 
 import { cx } from '~/Utils';
 
+import { EBookOrientation } from '~/Types/Components';
+
 import styles from './BookCover.module.css';
 
-type TBookCoverVariant = 'grid' | 'list' | 'shelf' | 'detail';
-
 interface IBookCoverProps {
-    productId: number;
     productTitle: string;
-    fileUrl?: string;
-    fileSrc?: string;
-    variant?: TBookCoverVariant;
-    children?: ReactNode;
+    authorText?: string;
     className?: string;
+    fileSrc?: string;
+    fileUrl?: string;
+    productId?: number;
+    variant?: EBookOrientation | null;
 }
 
-function BookCover({
-    productId,
-    productTitle,
-    fileUrl,
-    fileSrc,
-    variant = 'grid',
-    children,
-    className,
-}: IBookCoverProps) {
-    const gradient = getCoverGradient(productId);
-    const isDetail = variant === 'detail';
+const authorSizes = ['compact', 'small', 'smallest'];
+
+function BookCover({ authorText, className, fileSrc, fileUrl, productId, productTitle, variant }: IBookCoverProps) {
+    const authorRef = useRef<HTMLSpanElement>(null);
+    const isSpine = variant === EBookOrientation.SPINE;
+
+    useLayoutEffect(() => {
+        const author = authorRef.current;
+        if (!isSpine || !author) return;
+
+        const handleResize = () => {
+            delete author.dataset.size;
+            for (const size of authorSizes) {
+                if (author.scrollHeight <= author.clientHeight) break;
+                author.dataset.size = size;
+            }
+        };
+
+        handleResize();
+        if (typeof ResizeObserver === 'undefined' || !author.parentElement) return;
+        const observer = new ResizeObserver(handleResize);
+        observer.observe(author.parentElement);
+        return () => observer.disconnect();
+    }, [authorText, isSpine]);
+
+    const gradient = getCoverGradient(productId ?? 0);
+    const hasImage = Boolean(fileUrl) && !isSpine;
+    const coverClass = cx(
+        'relative flex-col flex-center overflow-hidden text-center text-white',
+        styles.cover,
+        styles[`cover--${variant ?? EBookOrientation.COVER}`],
+        styles[`cover--${gradient}`],
+        className,
+    );
+    const authorClass = cx('text-clamp-2', isSpine ? 'text-xs' : 'text-sm');
 
     return (
-        <div className={cx(styles.cover, styles[`cover--${variant}`], className)} style={{ background: gradient }}>
-            {fileUrl ? <img className={styles.img} src={fileUrl} alt={fileSrc ?? productTitle} /> : null}
-
-            {isDetail ? (
-                !fileUrl ? (
-                    <span className={styles.placeholder}>{productTitle}</span>
-                ) : null
-            ) : (
-                <div className={styles.overlay}>
-                    <span className={styles.title}>{productTitle}</span>
-                </div>
-            )}
-
-            {children ? <div className={styles.badge}>{children}</div> : null}
+        <div className={coverClass}>
+            {hasImage ? (
+                <img alt={fileSrc ?? productTitle} className={styles.img} loading="lazy" src={fileUrl} />
+            ) : null}
+            {isSpine ? (
+                <span className={cx('text-serif text-md text-truncate', styles.spine)}>{productTitle}</span>
+            ) : !hasImage ? (
+                <span className={cx('text-serif text-lg', styles.placeholder)}>{productTitle}</span>
+            ) : null}
+            <div className={cx('absolute line-tight', styles.caption)}>
+                {hasImage ? <span className="text-serif text-md text-clamp-2">{productTitle}</span> : null}
+                {authorText ? (
+                    <span className={authorClass} ref={authorRef}>
+                        {authorText}
+                    </span>
+                ) : null}
+            </div>
         </div>
     );
 }

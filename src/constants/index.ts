@@ -1,12 +1,5 @@
 export { HOST } from './_connectionData';
-export {
-    BOOK_SPINES,
-    COVER_GRADIENTS,
-    getCoverGradient,
-    getSearchCoverGradient,
-    NOT_FOUND_SPINES,
-    SEARCH_COVER_GRADIENTS,
-} from './_coverGradients';
+export { BOOK_SPINES, COVER_GRADIENTS, getCoverGradient, NOT_FOUND_SPINES } from './_coverGradients';
 export { E_FORM_FIELDS, E_FORM_NAMES } from './_form';
 export { default as MODAL_NAMES } from './_modalNames';
 export { default as ROUT_NAMES } from './_routNames';
@@ -17,7 +10,9 @@ export { _ESendEvents as ESendEvents } from './_socketEvents';
 export { STORAGE_KEYS } from './_storageVariables';
 export type { IStatusInterval, IStatusStyle } from './statusMap';
 export {
+    ALL_STATUS_ID,
     countForStatus,
+    getActiveStatusId,
     getStatusIntervals,
     getStatusLabel,
     getStatusStyle,

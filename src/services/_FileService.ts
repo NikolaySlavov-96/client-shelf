@@ -3,5 +3,9 @@ import { type ISendFileRequest, type ISendFileResponse } from './FileService.int
 
 const PREFIX = '/file';
 
-export const sendFile = (data: ISendFileRequest): Promise<ISendFileResponse> =>
-    api.post(`${PREFIX}/addImage`, { inputData: data, isImage: true });
+export const sendFile = ({ deliverFile, src }: ISendFileRequest): Promise<ISendFileResponse> => {
+    const inputData = new FormData();
+    inputData.append('deliverFile', deliverFile);
+    inputData.append('src', src);
+    return api.post(`${PREFIX}/addImage`, { inputData, isImage: true });
+};

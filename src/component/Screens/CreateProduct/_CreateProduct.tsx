@@ -1,142 +1,160 @@
-import { type ChangeEvent, type FormEvent, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type FormEvent, memo, useCallback, useEffect, useState } from 'react';
 
-import { Button, List } from '~/component/atoms';
+import { BookCover, Button, FormField, List } from '~/component/atoms';
 
-import { ChipsInput } from '~/component/molecules';
+import { ChipsInput, LayoutIcon } from '~/component/molecules';
 
 import { TEXTS } from '~/constants';
 
+import { cx } from '~/Utils';
+
 import { useStoreZ } from '~/hooks';
 import { InformationToast } from '~/Toasts';
+import { EBookOrientation, type IListProps } from '~/Types/Components';
 import { ESwalIcon } from '~/Types/Swal';
 
 import {
+    AUTHORS_SEPARATOR_OPTIONS,
     CREATE_PRODUCT_FIELDS,
     CREATE_PRODUCT_INITIAL_VALUES,
     type ICreateProductValues,
-    type TCreateProductTextField,
+    type TCreateProductFieldConfig,
 } from './_CreateProduct.config';
 import styles from './_CreateProduct.module.css';
 
+const separatorOptions = AUTHORS_SEPARATOR_OPTIONS.map(({ label, value }) => (
+    <option key={value} value={value}>
+        {label}
+    </option>
+));
+
 const CreateProduct = () => {
-    const { addProductWithImage, isProductAdded, isLoadingProductAddition } = useStoreZ();
+    const { addProductWithImage, isLoadingProductAddition } = useStoreZ();
 
     const [values, setValues] = useState<ICreateProductValues>(CREATE_PRODUCT_INITIAL_VALUES);
     const [file, setFile] = useState<File | undefined>(undefined);
+    const [fileUrl, setFileUrl] = useState<string>();
 
-    const handleTextChange = useCallback((key: TCreateProductTextField, value: string) => {
-        setValues((prev) => ({ ...prev, [key]: value }));
+    useEffect(() => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            if (typeof reader.result === 'string') setFileUrl(reader.result);
+        };
+        reader.readAsDataURL(file);
+        return () => reader.abort();
+    }, [file]);
+
+    const handleTextChange = useCallback((event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        const { name, value } = event.currentTarget;
+        setValues((prev) => ({ ...prev, [name]: value }));
     }, []);
 
     const handleAuthorsChange = useCallback((next: string[]) => {
         setValues((prev) => ({ ...prev, authors: next }));
     }, []);
 
-    const handleSeparatorChange = useCallback((value: string) => {
-        setValues((prev) => ({ ...prev, authorsSeparator: value }));
+    const handleOrientationChange = useCallback((orientation: EBookOrientation) => {
+        setValues((prev) => ({ ...prev, orientation }));
     }, []);
 
-    const handleFileChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-        const { target } = e;
-        if (target.files && target.files[0]) {
-            setFile(target.files[0]);
-        }
-    }, []);
+    const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+        const selected = event.currentTarget.files?.[0];
+        if (selected === file) return;
+        setFileUrl(undefined);
+        setFile(selected);
+    };
 
     const handleSubmit = useCallback(
-        (e: FormEvent) => {
+        async (e: FormEvent) => {
             e.preventDefault();
             if (!file) return;
-            const { authors, authorsSeparator, productTitle, genre, fileName } = values;
-            addProductWithImage({ authors, authorsSeparator, productTitle, genre }, { file, name: fileName });
+            const { fileName, ...book } = values;
+            const created = await addProductWithImage(book, { file, name: fileName });
+            if (created) InformationToast({ title: TEXTS.TOAST_IMAGE_SUCCESS, typeIcon: ESwalIcon.SUCCESS });
         },
         [values, file, addProductWithImage],
     );
 
-    const wasAdding = useRef(false);
-    useEffect(() => {
-        if (wasAdding.current && !isLoadingProductAddition) {
-            InformationToast(
-                isProductAdded
-                    ? { title: TEXTS.TOAST_IMAGE_SUCCESS, typeIcon: ESwalIcon.SUCCESS }
-                    : { title: TEXTS.TOAST_GENERIC_ERROR, typeIcon: ESwalIcon.ERROR },
+    const fields: IListProps<TCreateProductFieldConfig> = {
+        data: CREATE_PRODUCT_FIELDS,
+        keyExtractor: (field) => field.id,
+        renderItem: ({ item: field }) => {
+            const { id, label } = field;
+            if (field.kind === 'text') {
+                return (
+                    <FormField
+                        id={id}
+                        label={label}
+                        name={field.key}
+                        onChange={handleTextChange}
+                        placeholder={field.placeholder}
+                        required={field.required}
+                        type="text"
+                        value={values[field.key]}
+                    />
+                );
+            }
+
+            return (
+                <FormField id={id} label={label}>
+                    {field.kind === 'chips' ? (
+                        <ChipsInput
+                            ariaLabel={label}
+                            id={id}
+                            onChange={handleAuthorsChange}
+                            placeholder={field.placeholder}
+                            values={values.authors}
+                        />
+                    ) : field.kind === 'select' ? (
+                        <select id={id} name={field.key} onChange={handleTextChange} value={values[field.key]}>
+                            {separatorOptions}
+                        </select>
+                    ) : (
+                        <input accept={field.accept} id={id} onChange={handleFileChange} type="file" />
+                    )}
+                </FormField>
             );
-        }
-        wasAdding.current = isLoadingProductAddition;
-    }, [isLoadingProductAddition, isProductAdded]);
+        },
+        style: 'flex-col',
+    };
+    const isSpine = values.orientation === EBookOrientation.SPINE;
+    const isDisabled = values.authors.length === 0 || !values.productTitle || !file;
 
     return (
-        <main className={styles.wrap}>
+        <section className={styles.wrap}>
             <header className={styles.header}>
                 <h1 className={styles.header__title}>{TEXTS.CREATE_TITLE}</h1>
             </header>
 
-            <div className={styles.card}>
-                <form className={`flex-col ${styles.form}`} onSubmit={handleSubmit} noValidate>
-                    <List
-                        data={CREATE_PRODUCT_FIELDS}
-                        keyExtractor={(field) => field.id}
-                        style="flex-col"
-                        renderItem={({ item: field }) => (
-                            <div className={`flex-col ${styles.field}`}>
-                                <label className={styles.field__label} htmlFor={field.id}>
-                                    {field.label}
-                                </label>
-                                {field.kind === 'text' ? (
-                                    <input
-                                        id={field.id}
-                                        className={styles.field__input}
-                                        type="text"
-                                        placeholder={field.placeholder}
-                                        value={values[field.key]}
-                                        onChange={(e) => handleTextChange(field.key, e.target.value)}
-                                        required={field.required}
-                                    />
-                                ) : field.kind === 'chips' ? (
-                                    <ChipsInput
-                                        id={field.id}
-                                        values={values.authors}
-                                        onChange={handleAuthorsChange}
-                                        placeholder={field.placeholder}
-                                        ariaLabel={field.label}
-                                    />
-                                ) : field.kind === 'select' ? (
-                                    <select
-                                        id={field.id}
-                                        className={styles.field__input}
-                                        value={values[field.key]}
-                                        onChange={(e) => handleSeparatorChange(e.target.value)}
-                                    >
-                                        {field.options.map((opt) => (
-                                            <option key={opt.value} value={opt.value}>
-                                                {opt.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                ) : (
-                                    <input
-                                        id={field.id}
-                                        className={styles.field__input}
-                                        type="file"
-                                        accept={field.accept}
-                                        onChange={handleFileChange}
-                                    />
-                                )}
-                            </div>
-                        )}
+            <div className={cx('flex-wrap', styles.layout)}>
+                <div className={cx('flex-center', styles.preview)}>
+                    <BookCover
+                        authorText={values.authors.join(values.authorsSeparator)}
+                        className={isSpine ? styles.preview__spine : styles.preview__cover}
+                        fileUrl={fileUrl}
+                        productTitle={values.productTitle}
+                        variant={values.orientation}
                     />
-
+                </div>
+                <form
+                    className={cx('flex-col flex-1 gap-4 bg-white border-default rounded-lg', styles.card)}
+                    noValidate
+                    onSubmit={handleSubmit}
+                >
+                    <LayoutIcon onChange={handleOrientationChange} orientation={values.orientation} />
+                    <List {...fields} />
                     <Button
+                        isDisabled={isDisabled}
+                        isLoading={isLoadingProductAddition}
                         label={TEXTS.CREATE_BTN}
-                        variant="primary"
                         size="full"
                         type="submit"
-                        isLoading={isLoadingProductAddition}
-                        isDisabled={values.authors.length === 0 || !values.productTitle || !file}
+                        variant="primary"
                     />
                 </form>
             </div>
-        </main>
+        </section>
     );
 };
 

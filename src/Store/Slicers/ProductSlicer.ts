@@ -1,6 +1,6 @@
 import { type StateCreator } from 'zustand';
 
-import { isSameStatus, TEXTS } from '~/constants';
+import { ALL_STATUS_ID, isSameStatus, TEXTS } from '~/constants';
 
 import { createLogger } from '~/Utils';
 
@@ -39,7 +39,7 @@ export interface IProductSlicer {
     isLoadingProductSearch: boolean;
 
     productStates: IState[];
-    fetchAllProductStates: () => void;
+    fetchAllProductStates: () => Promise<void>;
 
     productByEmail: { count: number; rows: IProductEmailType[] };
     fetchProductsForEmail: (data: IFetchSearchParams) => void;
@@ -60,8 +60,8 @@ export interface IProductSlicer {
     fetchProductById: (id: string) => void;
 
     productState: { stateId: number; statusHistory: IStatusHistoryEntry[] };
-    fetchProductState: (id: string) => void;
-    addingProductState: (id: string, state: string, activeFilterId?: number | null) => void;
+    fetchProductState: (id: string) => Promise<void>;
+    addingProductState: (id: string, state: string, activeFilterId?: number | null) => Promise<boolean>;
 
     productRating: IProductRating;
     fetchProductRating: (id: string) => void;
@@ -69,14 +69,16 @@ export interface IProductSlicer {
 
     productCollection: { count: number; rows: IProductWithState[] };
     fetchProductCollection: (data: IFetchQueryParams) => void;
-    removeProductState: (productId: number) => Promise<void>;
+    removeProductState: (productId: number) => Promise<boolean>;
     updateShelfStatus: (productId: number, nextStatusId: number, activeStatusId?: number | null) => Promise<void>;
 
     statusCounts: IStatusCount[];
     fetchStatusCounts: () => void;
 
-    isProductAdded: boolean;
-    addProductWithImage: (data: IAddProductWithImage['data'], fileData: IAddProductWithImage['fileDate']) => void;
+    addProductWithImage: (
+        data: IAddProductWithImage['data'],
+        fileData: IAddProductWithImage['fileDate'],
+    ) => Promise<boolean>;
 }
 
 const mergeProductRows = (existing: IProduct[], incoming: IProduct[]): IProduct[] => {
@@ -84,6 +86,7 @@ const mergeProductRows = (existing: IProduct[], incoming: IProduct[]): IProduct[
     return [...existing, ...incoming.filter((p) => !seen.has(p.productId))];
 };
 
+let statusesRequest: Promise<void> | null = null;
 let latestProductsFetchId = 0;
 let latestProductSearchFetchId = 0;
 let loadedProductsQuerySignature: string | null = null;
@@ -105,6 +108,59 @@ const recountStatuses = (
     return Array.from(byId.entries()).map(([statusId, count]) => ({ statusId, count }));
 };
 
+const createBookMatcher = (productId: number) => (row: IProduct) => row.productId === productId;
+
+const buildStatusUpdate = (
+    productId: number,
+    nextStatusId: number | null,
+    updateHistory: (history: IStatusHistoryEntry[]) => IStatusHistoryEntry[],
+) => {
+    const matchesBook = createBookMatcher(productId);
+    const updatePage = <T extends IProduct>(
+        page: { count: number; rows: T[] },
+        key: 'productStateId' | 'statusId',
+        activeStatusId: number | null = null,
+    ) => {
+        if (!page.rows.some(matchesBook)) return page;
+        const leavesFilter =
+            activeStatusId !== null && activeStatusId !== ALL_STATUS_ID && activeStatusId !== nextStatusId;
+        if (leavesFilter) {
+            const rows = page.rows.filter((row) => !matchesBook(row));
+            return { count: Math.max(0, page.count - (page.rows.length - rows.length)), rows };
+        }
+        const rows = page.rows.map((row) =>
+            matchesBook(row)
+                ? { ...row, [key]: nextStatusId, statusHistory: updateHistory(row.statusHistory ?? []) }
+                : row,
+        );
+        return { ...page, rows };
+    };
+
+    const updateLists = (store: IProductSlicer, activeStatusId: number | null = null) => ({
+        productSearch: updatePage(store.productSearch, 'statusId'),
+        products: updatePage(store.products, 'statusId', activeStatusId),
+    });
+    const updateCatalogue = (store: IProductSlicer, activeStatusId: number | null = null) => ({
+        ...updateLists(store, activeStatusId),
+        productState: matchesBook(store.productById)
+            ? { stateId: nextStatusId ?? 0, statusHistory: updateHistory(store.productState.statusHistory) }
+            : store.productState,
+    });
+
+    return { updateCatalogue, updateLists, updatePage };
+};
+
+const prepareStatusChange = (productId: number, nextStatusId: number, previousStatusId: number | null) => {
+    if (isSameStatus(previousStatusId, nextStatusId)) return null;
+
+    const entry = { createdAt: new Date().toISOString(), statusId: nextStatusId };
+    return {
+        ...buildStatusUpdate(productId, nextStatusId, (history) => [...history, entry]),
+        request: { productId: String(productId), statusId: String(nextStatusId) },
+        updateCounts: (counts: IStatusCount[]) => recountStatuses(counts, previousStatusId, nextStatusId),
+    };
+};
+
 const createProductSlicer: StateCreator<IProductSlicer> = (set, get) => ({
     isLoadingProducts: false,
     isLoadingProductByEmails: false,
@@ -116,13 +172,21 @@ const createProductSlicer: StateCreator<IProductSlicer> = (set, get) => ({
     isLoadingProductSearch: false,
 
     productStates: [],
-    fetchAllProductStates: async () => {
-        try {
-            const result = await productService.getAllStatus();
-            set({ productStates: result });
-        } catch (err) {
-            log.error('fetchAllProductStates error --->: ', err);
-        }
+    fetchAllProductStates: () => {
+        if (get().productStates.length) return Promise.resolve();
+        if (statusesRequest) return statusesRequest;
+        const loadStatuses = async () => {
+            try {
+                const productStates = await productService.getAllStatus();
+                set({ productStates });
+            } catch (error) {
+                log.error('Failed to load product statuses', error);
+            } finally {
+                statusesRequest = null;
+            }
+        };
+        statusesRequest = loadStatuses();
+        return statusesRequest;
     },
 
     productByEmail: { count: 0, rows: [] },
@@ -225,10 +289,8 @@ const createProductSlicer: StateCreator<IProductSlicer> = (set, get) => ({
         set({ isLoadingProduct: true });
         try {
             const { products } = get();
-            const isProductExist = products.rows.filter((p) => p.productId === Number(id));
-            if (isProductExist?.length) {
-                set({ productById: isProductExist[0] });
-            }
+            const cachedProduct = products.rows.find(createBookMatcher(Number(id)));
+            if (cachedProduct) set({ productById: cachedProduct });
 
             const resultFromRequest = await productService.getProduct(id);
             set({ productById: resultFromRequest });
@@ -244,56 +306,41 @@ const createProductSlicer: StateCreator<IProductSlicer> = (set, get) => ({
         set({ isLoadingProductState: true });
         try {
             const result = await productService.getProductStatus(id);
-            set({
-                productState: {
-                    stateId: result.statusId ?? 0,
-                    statusHistory: result.statusHistory ?? [],
-                },
-            });
+            const statusHistory = result.statusHistory ?? [];
+            const { updateLists } = buildStatusUpdate(Number(id), result.statusId, () => statusHistory);
+            set((store) => ({
+                ...updateLists(store),
+                productState: { stateId: result.statusId ?? 0, statusHistory },
+            }));
         } catch (err) {
             log.error('fetchProductState error --->: ', err);
         } finally {
             set({ isLoadingProductState: false });
         }
     },
-    addingProductState: async (id, state, activeFilterId = null) => {
+    addingProductState: async (id, state, activeStatusId = null) => {
+        const { products, productById, productSearch, productState } = get();
         const productId = Number(id);
         const nextStatusId = Number(state);
-
-        const { products, statusCounts, productState } = get();
-        const currentRow = products.rows.find((p) => p.productId === productId);
-        const previousStatusId = currentRow?.statusId ?? null;
-
-        if (isSameStatus(previousStatusId, nextStatusId)) return;
-
-        const leavesCurrentSection = activeFilterId !== null && activeFilterId !== 0 && nextStatusId !== activeFilterId;
-
-        const historyEntry = { statusId: nextStatusId, createdAt: new Date().toISOString() };
-
-        const nextRows = leavesCurrentSection
-            ? products.rows.filter((p) => p.productId !== productId)
-            : products.rows.map((p) =>
-                  p.productId === productId
-                      ? { ...p, statusId: nextStatusId, statusHistory: [...(p.statusHistory ?? []), historyEntry] }
-                      : p,
-              );
-
-        const nextCount = leavesCurrentSection ? Math.max(0, products.count - 1) : products.count;
+        const matchesBook = createBookMatcher(productId);
+        const current = products.rows.find(matchesBook) ?? productSearch.rows.find(matchesBook);
+        const detailStatusId = matchesBook(productById) && productState.stateId ? productState.stateId : null;
+        const previousStatusId = current ? (current.statusId ?? null) : detailStatusId;
+        const change = prepareStatusChange(productId, nextStatusId, previousStatusId);
+        if (!change) return false;
 
         set({ isAddingProductState: true });
         try {
-            await productService.addStatusOnProduct({ productId: id, statusId: state });
-            set({
-                products: { count: nextCount, rows: nextRows },
-                statusCounts: recountStatuses(statusCounts, previousStatusId, nextStatusId),
-                productState: {
-                    stateId: nextStatusId,
-                    statusHistory: [...productState.statusHistory, historyEntry],
-                },
-            });
+            await productService.addStatusOnProduct(change.request);
+            set((store) => ({
+                ...change.updateCatalogue(store, activeStatusId),
+                statusCounts: change.updateCounts(store.statusCounts),
+            }));
+            return true;
         } catch (err) {
             log.error('addingProductState error --->: ', err);
             showActionError(err);
+            return false;
         } finally {
             set({ isAddingProductState: false });
         }
@@ -350,7 +397,8 @@ const createProductSlicer: StateCreator<IProductSlicer> = (set, get) => ({
     removeProductState: async (productId) => {
         const { productCollection } = get();
         const previousRows = productCollection.rows;
-        const optimisticRows = previousRows.filter((p) => p.productId !== productId);
+        const matchesBook = createBookMatcher(productId);
+        const optimisticRows = previousRows.filter((row) => !matchesBook(row));
 
         set({
             productCollection: {
@@ -361,77 +409,48 @@ const createProductSlicer: StateCreator<IProductSlicer> = (set, get) => ({
 
         try {
             await productService.removeStatusFromProduct(productId);
+            const { updateCatalogue } = buildStatusUpdate(productId, null, (history) => history);
+            set(updateCatalogue);
             get().fetchStatusCounts();
+            return true;
         } catch (err) {
             log.error('removeProductState error --->: ', err);
             showActionError(err);
-            set({ productCollection: { count: productCollection.count, rows: previousRows } });
+            set({ productCollection });
+            return false;
         }
     },
 
     updateShelfStatus: async (productId, nextStatusId, activeStatusId = null) => {
         const { productCollection, statusCounts } = get();
-        const currentRow = productCollection.rows.find((p) => p.productId === productId);
-        const previousStatusId = currentRow?.productStateId ?? null;
-
-        if (isSameStatus(previousStatusId, nextStatusId)) return;
-
-        const leavesCurrentSection = activeStatusId !== null && activeStatusId !== 0 && nextStatusId !== activeStatusId;
-
-        const previousRows = productCollection.rows;
-        const previousCount = productCollection.count;
-
-        const historyEntry = { statusId: nextStatusId, createdAt: new Date().toISOString() };
-
-        const nextRows = leavesCurrentSection
-            ? previousRows.filter((p) => p.productId !== productId)
-            : previousRows.map((p) =>
-                  p.productId === productId
-                      ? {
-                            ...p,
-                            productStateId: nextStatusId,
-                            statusHistory: [...(p.statusHistory ?? []), historyEntry],
-                        }
-                      : p,
-              );
-        const nextCount = leavesCurrentSection ? Math.max(0, previousCount - 1) : previousCount;
+        const current = productCollection.rows.find(createBookMatcher(productId));
+        const change = prepareStatusChange(productId, nextStatusId, current?.productStateId ?? null);
+        if (!change) return;
 
         set({
-            productCollection: { count: nextCount, rows: nextRows },
-            statusCounts: recountStatuses(statusCounts, previousStatusId, nextStatusId),
+            productCollection: change.updatePage(productCollection, 'productStateId', activeStatusId),
+            statusCounts: change.updateCounts(statusCounts),
         });
-
         try {
-            await productService.addStatusOnProduct({ productId: String(productId), statusId: String(nextStatusId) });
+            await productService.addStatusOnProduct(change.request);
+            set(change.updateCatalogue);
         } catch (err) {
             log.error('updateShelfStatus error --->: ', err);
             showActionError(err);
-            // rollback both the rows and the counts
-            set({
-                productCollection: { count: previousCount, rows: previousRows },
-                statusCounts,
-            });
+            set({ productCollection, statusCounts });
         }
     },
 
-    isProductAdded: false,
     addProductWithImage: async (data, fileData) => {
         set({ isLoadingProductAddition: true });
         try {
-            const formData = new FormData();
-            formData.append('deliverFile', fileData.file);
-            formData.append('src', fileData.name);
-
-            const fileResponseData = await fileService.sendFile(
-                formData as unknown as { deliverFile: File; src: string },
-            );
-
-            await productService.createProduct({ ...data, filesId: [fileResponseData.fileId] });
-
-            set({ isProductAdded: true });
+            const { fileId } = await fileService.sendFile({ deliverFile: fileData.file, src: fileData.name });
+            await productService.createProduct({ ...data, filesId: [fileId] });
+            return true;
         } catch (err) {
             log.error('addProductWithImage --->: ', err);
             showActionError(err);
+            return false;
         } finally {
             set({ isLoadingProductAddition: false });
         }

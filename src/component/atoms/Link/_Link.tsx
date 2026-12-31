@@ -1,7 +1,10 @@
-import { type FC, memo, type ReactNode } from 'react';
+import { type ComponentProps, type FC, memo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-interface ILinkProps {
+interface ILinkProps extends Pick<
+    ComponentProps<typeof Link>,
+    'aria-label' | 'onClick' | 'onFocus' | 'onPointerDown' | 'ref'
+> {
     children: ReactNode;
     to: string;
     className?: string;

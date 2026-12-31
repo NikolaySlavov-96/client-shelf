@@ -65,12 +65,7 @@ const createProfileSlicer: StateCreator<TFullStore, [], [], IProfileSlicer> = (s
 
     uploadAvatar: async (file: File, name: string) => {
         try {
-            const formData = new FormData();
-            formData.append('deliverFile', file);
-            formData.append('src', name);
-
-            const fileResponse = await FileService.sendFile(formData as unknown as { deliverFile: File; src: string });
-
+            const fileResponse = await FileService.sendFile({ deliverFile: file, src: name });
             return await get().updateProfile({ avatarFileId: fileResponse.fileId });
         } catch (_err) {
             return false;

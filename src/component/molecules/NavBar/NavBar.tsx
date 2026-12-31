@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { Avatar, Button } from '~/component/atoms';
 
-import { MODAL_NAMES, ROUT_NAMES, TEXTS } from '~/constants';
+import { getActiveStatusId, MODAL_NAMES, ROUT_NAMES, SEARCH_NAME, TEXTS } from '~/constants';
 
 import { cx } from '~/Utils';
 
@@ -57,11 +57,13 @@ function NavBar({ className }: INavBarProps) {
     const handleProfileClick = useCallback(() => navigate(ROUT_NAMES.USER_COLLECTION), [navigate]);
     const handleToggleMenu = useCallback(() => setIsMenuOpen((prev) => !prev), []);
     const handleSearchOpen = useCallback(() => {
+        const searchParams = new URLSearchParams(location.search);
         const payload: ISearchModalPayload = {
+            activeStatusId: getActiveStatusId(searchParams.get(SEARCH_NAME.STATUS)),
             scope: resolveSearchScope(location.pathname),
         };
         openNamedModal(MODAL_NAMES.SEARCH, payload);
-    }, [location.pathname, openNamedModal]);
+    }, [location.pathname, location.search, openNamedModal]);
 
     const linksClass = cx(styles.nav__links, 'flex-align', isMenuOpen ? styles['nav__links--open'] : '');
 

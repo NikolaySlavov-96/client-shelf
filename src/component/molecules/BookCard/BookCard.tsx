@@ -1,101 +1,144 @@
-import { memo, type MouseEvent, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import {
+    type FocusEvent,
+    memo,
+    type MouseEvent,
+    type PointerEvent,
+    type ReactNode,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 
-import { BookCover, Button, List } from '~/component/atoms';
+import { BookCover, Link } from '~/component/atoms';
 
-import { getStatusIntervals, isSameStatus, ROUT_NAMES, statusLabelWithCount, TEXTS } from '~/constants';
+import { ROUT_NAMES } from '~/constants';
 
-import { cx, formatAuthors } from '~/Utils';
+import { cx, getBookCover } from '~/Utils';
 
-import { useStatuses } from '~/hooks';
-import { type IAuthor, type IStatusHistoryEntry } from '~/Store/Slicers/ProductSlicer.interface';
-import type { TViewType } from '~/Types/Components';
-import StatusHistoryPopover from '../StatusHistoryPopover/StatusHistoryPopover';
+import type { IProduct } from '~/Store/Slicers/ProductSlicer.interface';
+import BookStatusActions from '../BookStatusActions/BookStatusActions';
 
 import styles from './BookCard.module.css';
 
 interface IBookCardProps {
-    productId: number;
-    productTitle: string;
-    authors: IAuthor[];
-    authorsSeparator?: string;
-    productType: string;
-    fileUrl?: string;
-    fileSrc?: string;
-    statusId?: number;
-    statusHistory?: IStatusHistoryEntry[];
-    layout?: TViewType;
-    isAuthenticated?: boolean;
-    onStatusChange?: (productId: number, statusId: number) => void;
+    book: IProduct;
+    children?: ReactNode;
     className?: string;
+    isAuthenticated?: boolean;
+    onNavigate?: () => void;
+    onStatusChange?: (productId: number, statusId: number) => void;
 }
 
-function BookCard({
-    productId,
-    productTitle,
-    authors,
-    authorsSeparator,
-    fileUrl,
-    fileSrc,
-    statusId,
-    statusHistory,
-    layout = 'grid',
-    isAuthenticated = false,
-    onStatusChange,
-    className,
-}: IBookCardProps) {
-    const navigate = useNavigate();
-    const { statuses } = useStatuses();
+const TOUCH = 'touch';
+const ESCAPE = 'Escape';
 
-    const handleCardClick = useCallback(() => {
-        navigate(`${ROUT_NAMES.PRODUCT}/${productId}`);
-    }, [navigate, productId]);
+function BookCard({ book, children, className, isAuthenticated, onNavigate, onStatusChange }: IBookCardProps) {
+    const linkRef = useRef<HTMLAnchorElement>(null);
+    const firstTap = useRef(false);
+    const [isOpen, setIsOpen] = useState(false);
+    const [alignRight, setAlignRight] = useState(false);
 
-    const handleStatusClick = useCallback(
-        (e: MouseEvent<HTMLButtonElement>, sid: number) => {
-            e.stopPropagation();
-            if (isSameStatus(statusId, sid)) return;
-            onStatusChange?.(productId, sid);
-        },
-        [onStatusChange, productId, statusId],
+    useEffect(() => {
+        if (!isOpen) return;
+
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key !== ESCAPE) return;
+            const link = linkRef.current;
+            if (link?.parentElement?.contains(document.activeElement)) link.focus();
+            setIsOpen(false);
+        };
+
+        document.addEventListener('keydown', handleEscape);
+        return () => document.removeEventListener('keydown', handleEscape);
+    }, [isOpen]);
+
+    const { productId, productTitle, statusHistory, statusId } = book;
+    const { cover, isSpine } = getBookCover(book, isOpen);
+    const hasActions = Boolean(children || isAuthenticated);
+    const cardClass = cx(
+        'relative flex-shrink-0',
+        styles.card,
+        isSpine && styles.spine,
+        isOpen && styles.open,
+        className,
     );
 
-    const isList = layout === 'list';
-    const cardClass = cx(styles.card, isList ? styles['card--list'] : '', className);
+    const handlePreview = () => {
+        const card = linkRef.current?.parentElement;
+        const shelf = card?.parentElement;
+        if (!card || !shelf || isOpen) return;
+        setAlignRight(card.offsetLeft * 2 + card.offsetWidth > shelf.clientWidth);
+        setIsOpen(true);
+    };
+
+    const handlePointerEnter = (event: PointerEvent<HTMLElement>) => {
+        if (event.pointerType !== TOUCH) handlePreview();
+    };
+
+    const handlePointerLeave = (event: PointerEvent<HTMLElement>) => {
+        if (event.pointerType !== TOUCH && !event.currentTarget.querySelector(':focus-visible')) setIsOpen(false);
+    };
+
+    const handlePointerDown = (event: PointerEvent<HTMLAnchorElement>) => {
+        firstTap.current = event.pointerType === TOUCH && !isOpen;
+    };
+
+    const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+        if (!firstTap.current) {
+            onNavigate?.();
+            return;
+        }
+        firstTap.current = false;
+        event.preventDefault();
+        event.currentTarget.focus();
+        handlePreview();
+    };
+
+    const handleBlur = (event: FocusEvent<HTMLElement>) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+    };
+
+    const handleStatusChange = (next: number) => onStatusChange?.(productId, next);
 
     return (
-        <article className={cardClass} onClick={handleCardClick} aria-label={productTitle}>
-            <BookCover
-                productId={productId}
-                productTitle={productTitle}
-                fileUrl={fileUrl}
-                fileSrc={fileSrc}
-                variant={layout}
-            />
-
-            <div className={cx(styles.meta, isList ? 'flex-col' : '')}>
-                {isList ? <p className={styles.meta__title}>{productTitle}</p> : null}
-                <p className={styles.meta__author}>{formatAuthors(authors, authorsSeparator)}</p>
-                {isAuthenticated ? (
-                    <List
-                        data={statuses}
-                        keyExtractor={(s) => String(s.id)}
-                        style={styles.meta__actions}
-                        renderItem={({ item: s }) => (
-                            <StatusHistoryPopover intervals={getStatusIntervals(statusHistory, s.id)}>
-                                <Button
-                                    label={statusLabelWithCount(s, statusHistory, s.id)}
-                                    size="sm"
-                                    variant={statusId === s.id ? 'primary' : 'outline'}
-                                    onClick={(e) => handleStatusClick(e, s.id)}
-                                    aria-label={`${TEXTS.DETAIL_ADD_TO_SHELF}: ${s.stateName}`}
-                                    aria-pressed={statusId === s.id}
-                                />
-                            </StatusHistoryPopover>
-                        )}
-                    />
-                ) : null}
-            </div>
+        <article
+            aria-label={productTitle}
+            className={cardClass}
+            onBlur={handleBlur}
+            onPointerEnter={handlePointerEnter}
+            onPointerLeave={handlePointerLeave}
+        >
+            <Link
+                aria-label={productTitle}
+                className={cx('absolute overflow-hidden', styles.book, alignRight && styles.right)}
+                onClick={handleClick}
+                onFocus={handlePreview}
+                onPointerDown={handlePointerDown}
+                ref={linkRef}
+                to={`${ROUT_NAMES.PRODUCT}/${productId}`}
+            >
+                <BookCover {...cover} />
+            </Link>
+            {isOpen && hasActions ? (
+                <div
+                    className={cx(
+                        'absolute flex-col gap-2 bg-cream rounded-md shadow-window',
+                        styles.details,
+                        alignRight && styles.right,
+                    )}
+                >
+                    {children}
+                    {isAuthenticated ? (
+                        <BookStatusActions
+                            className="flex-wrap gap-1"
+                            onStatusChange={handleStatusChange}
+                            size="sm"
+                            statusHistory={statusHistory}
+                            statusId={statusId}
+                        />
+                    ) : null}
+                </div>
+            ) : null}
         </article>
     );
 }

@@ -63,6 +63,10 @@ p {
   --deco-accent-2: color-mix(in srgb, var(--accent-2) 8%, transparent);
   --deco-accent: color-mix(in srgb, var(--accent) 10%, transparent);
   --white-muted: color-mix(in srgb, var(--white) 45%, transparent);
+  --spine-slate: #374151;
+  --spine-green: #2d6a4f;
+  --spine-indigo: #5c6bc0;
+  --spine-orange: #e67e22;
 
   /* Status — light (for badges in lists) */
   --status-read-bg: #d1fae5;
@@ -159,7 +163,16 @@ p {
   --search-modal-results-height: 380px;
   --grid-min-160: 160px;
   --grid-min-180: 180px;
-  --book-cover-grid: 200px;
+  --book-height: 200px;
+  --book-spine-width: var(--spacing-40);
+  --book-width: 136px;
+  --shelf-height: calc(var(--book-height) + var(--spacing-64));
+  --shelf-edge: var(--spacing-24);
+  --shelf-oak: color-mix(in srgb, var(--accent-2), var(--cream));
+  --shelf-groove: color-mix(in srgb, var(--accent), var(--ink));
+  --shelf-shade: color-mix(in srgb, var(--shelf-groove) 36%, transparent);
+  --shelf-shine: color-mix(in srgb, var(--cream) 26%, transparent);
+  --shelf-board: var(--spacing-8) solid var(--accent);
   --book-cover-shelf: 190px;
   --book-cover-detail: 300px;
   --book-cover-detail-sm: 240px;
@@ -178,6 +191,7 @@ p {
   --support-room-min-width: 320px;
 
   /* --- Z-index --- */
+  --z-content: 1;
   --z-dropdown: 99;
   --z-nav: 100;
   --z-chat: 200;
@@ -225,6 +239,7 @@ p {
 
   /* Durations (for property-specific transitions / animations) */
   --duration-bar: 0.4s;
+  --transition-bar: width var(--duration-bar) ease;
   --duration-fade: 1s;
   --duration-skeleton: 2.5s;
 
@@ -265,6 +280,9 @@ body {
 /* ===== LAYOUT UTILITIES ===== */
 .flex {
   display: flex;
+}
+.inline-flex {
+  display: inline-flex;
 }
 .flex-col {
   display: flex;

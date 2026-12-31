@@ -2,7 +2,7 @@ import { type StateCreator } from 'zustand';
 
 import { type E_FORM_NAMES } from '~/constants';
 
-import { EBrowseMode, type TViewType } from '~/Types/Components';
+import { EBrowseMode } from '~/Types/Components';
 
 type FormFiled = Map<string, string>;
 type FormData = {
@@ -12,9 +12,6 @@ type FormData = {
 export interface ICommonSlicer {
     pageLimit: number;
     setPageLimit: (limit: number) => void;
-
-    viewType: TViewType;
-    setViewType: (viewType: TViewType) => void;
 
     browseMode: EBrowseMode;
     setBrowseMode: (browseMode: EBrowseMode) => void;
@@ -26,9 +23,6 @@ export interface ICommonSlicer {
 const createCommonSlicer: StateCreator<ICommonSlicer> = (set) => ({
     pageLimit: 12,
     setPageLimit: (limit) => set({ pageLimit: limit }),
-
-    viewType: 'grid',
-    setViewType: (viewType) => set({ viewType }),
 
     browseMode: EBrowseMode.INFINITE,
     setBrowseMode: (browseMode) => set({ browseMode }),
@@ -48,10 +42,6 @@ const createCommonSlicer: StateCreator<ICommonSlicer> = (set) => ({
             return { search: new Map(searchData) };
         });
     },
-    // getFormData: (formName) => {
-    //     const data = get().data;
-    //     return data.has(formName) ? data.get(formName).fields : new Map();
-    //   }
 });
 
 export default createCommonSlicer;

@@ -4,7 +4,7 @@ import { cx } from '~/Utils';
 
 import styles from './Button.module.css';
 
-type TButtonVariant = 'primary' | 'ghost' | 'outline' | 'text';
+type TButtonVariant = 'primary' | 'ghost' | 'outline' | 'text' | 'unstyled';
 type TButtonSize = 'sm' | 'md' | 'full';
 
 interface IButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -32,12 +32,12 @@ const _Button: FC<IButtonProps> = (props) => {
         ...rest
     } = props;
 
-    const classes = cx(styles.btn, styles[`btn--${variant}`], styles[`btn--${size}`], className);
+    const base = variant === 'unstyled' ? '' : cx(styles.btn, styles[`btn--${variant}`], styles[`btn--${size}`]);
 
     return (
         <button
             type={type}
-            className={classes}
+            className={cx(base, className)}
             disabled={isDisabled || isLoading || disabled}
             aria-disabled={isDisabled || isLoading || disabled}
             aria-label={ariaLabel}

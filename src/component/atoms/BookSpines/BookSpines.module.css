@@ -1,0 +1,8 @@
+.spines {
+  align-items: flex-end;
+}
+
+.spines__book {
+  width: var(--spacing-24);
+  border-radius: var(--radius-xs);
+}

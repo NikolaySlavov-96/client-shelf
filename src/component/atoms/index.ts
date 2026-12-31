@@ -1,7 +1,9 @@
 export { default as Avatar } from './Avatar/Avatar';
 export { default as Badge } from './Badge/Badge';
 export { default as BookCover } from './BookCover/BookCover';
+export { default as BookSpines } from './BookSpines/BookSpines';
 export { default as Button } from './Button/_Button';
+export { default as ButtonGroup, type IButtonOption, type IButtonSelection } from './ButtonGroup/ButtonGroup';
 export { default as ChatHeader } from './ChatHeader/_ChatHeader';
 export { default as FormField } from './FormField/_FormField';
 export { default as InputForm } from './InputForm/_InputForm';

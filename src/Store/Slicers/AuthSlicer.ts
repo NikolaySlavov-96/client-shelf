@@ -2,12 +2,20 @@ import { type StateCreator } from 'zustand';
 
 import { ServerError } from '~/constants';
 
+import { logger } from '~/Utils';
+
 import { AuthService, SocketService } from '~/services';
+import type { IAuthUserInfo } from '~/Types/services/AuthService';
 
 import { type ICommonSlicer } from './CommonSlicer';
 import { type IModalSlicer } from './ModalSlicer';
 import { type IProductSlicer } from './ProductSlicer';
 import { type ISupportSlicer } from './SupportSlicer';
+
+export interface IVerificationResult {
+    ok: boolean;
+    message?: string;
+}
 
 export interface IAuthSlicer {
     email: string;
@@ -21,15 +29,25 @@ export interface IAuthSlicer {
     onSubmitLogin: (data: { email: string; password: string }) => Promise<unknown>;
     onSubmitLogout: () => Promise<void>;
     onSubmitRegister: (data: { email: string; password: string; year: string }) => Promise<unknown>;
-    verifyAccountWithToken: (token: string | undefined) => Promise<void>;
+    verifyAccountWithToken: (token: string | undefined) => Promise<IVerificationResult>;
     requestMagicLink: (email: string) => Promise<unknown>;
-    verifyMagicLink: (token: string | undefined) => Promise<{ ok: boolean; message?: string }>;
+    verifyMagicLink: (token: string | undefined) => Promise<IVerificationResult>;
 }
 
 type TFullStore = IAuthSlicer & ICommonSlicer & ISupportSlicer & IModalSlicer & IProductSlicer;
 
 let _authService: ReturnType<typeof AuthService> | null = null;
 const getAuthService = () => (_authService ??= AuthService());
+
+const getSession = (userInfo: IAuthUserInfo) => ({
+    email: userInfo.email,
+    isAuthenticated: Boolean(userInfo.accessToken),
+    isVerifyUser: userInfo.isVerify,
+    refreshToken: userInfo.refreshToken,
+    token: userInfo.accessToken,
+    userId: String(userInfo.id ?? userInfo._id),
+    userRole: userInfo.role,
+});
 
 const createAuthSlicer: StateCreator<TFullStore, [], [], IAuthSlicer> = (set, get) => ({
     email: '',
@@ -44,16 +62,7 @@ const createAuthSlicer: StateCreator<TFullStore, [], [], IAuthSlicer> = (set, ge
         try {
             const result = await getAuthService().login({ email, password });
             if (result.messageCode === ServerError.SUCCESSFULLY_LOGIN.messageCode) {
-                const { userInfo } = result;
-                set({
-                    email: userInfo.email,
-                    token: userInfo.accessToken,
-                    refreshToken: userInfo.refreshToken,
-                    userId: String(userInfo.id ?? userInfo._id),
-                    userRole: userInfo.role,
-                    isAuthenticated: !!userInfo.accessToken,
-                    isVerifyUser: userInfo.isVerify,
-                });
+                set(getSession(result.userInfo));
             }
             return result;
         } catch (err) {
@@ -98,11 +107,13 @@ const createAuthSlicer: StateCreator<TFullStore, [], [], IAuthSlicer> = (set, ge
     },
 
     verifyAccountWithToken: async (token) => {
-        if (!token) return;
+        if (!token) return { ok: false };
         try {
-            await getAuthService().verifyToken(token);
-        } catch (_err) {
-            // silent
+            const result = await getAuthService().verifyToken(token);
+            return { ok: result.messageCode === ServerError.SUCCESSFULLY_VERIFY_ACCOUNT.messageCode };
+        } catch (error) {
+            logger.error('Account verification failed', error);
+            return { ok: false };
         }
     },
 
@@ -119,16 +130,7 @@ const createAuthSlicer: StateCreator<TFullStore, [], [], IAuthSlicer> = (set, ge
         try {
             const result = await getAuthService().verifyMagicLink(token);
             if (result.messageCode === ServerError.SUCCESSFULLY_LOGIN.messageCode) {
-                const { userInfo } = result;
-                set({
-                    email: userInfo.email,
-                    token: userInfo.accessToken,
-                    refreshToken: userInfo.refreshToken,
-                    userId: String(userInfo.id ?? userInfo._id),
-                    userRole: userInfo.role,
-                    isAuthenticated: !!userInfo.accessToken,
-                    isVerifyUser: userInfo.isVerify,
-                });
+                set(getSession(result.userInfo));
                 return { ok: true };
             }
             // Surface the server's reason (e.g. "account is not verified") to the caller.

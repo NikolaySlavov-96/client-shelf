@@ -15,3 +15,9 @@ export enum E_FORM_FIELDS {
     RE_PASSWORD = 'rePassword',
     YEAR = 'year',
 }
+
+const ENTER_KEY = 'Enter';
+
+export const createEnterHandler = (onEnter: () => void) => (event: Pick<KeyboardEvent, 'key'>) => {
+    if (event.key === ENTER_KEY) onEnter();
+};

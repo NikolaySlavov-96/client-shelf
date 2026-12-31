@@ -1,23 +1,32 @@
-import { type ChangeEvent, type FC, type InputHTMLAttributes, memo } from 'react';
+import { type ChangeEvent, type InputHTMLAttributes, memo, type ReactElement } from 'react';
+
+import { cx } from '~/Utils';
 
 import styles from './_FormField.module.css';
 
-interface IFormFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
+interface IFormFieldProps {
     id: string;
     label: string;
-    value: string;
-    onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+    className?: string;
 }
 
-const _FormField: FC<IFormFieldProps> = ({ id, label, value, onChange, ...rest }) => {
+interface ITextControl extends Omit<InputHTMLAttributes<HTMLInputElement>, 'children' | 'onChange'> {
+    onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+    value: string;
+    children?: never;
+}
+
+type TFormFieldProps = IFormFieldProps & (ITextControl | { children: ReactElement });
+
+function FormField({ className, id, label, ...control }: TFormFieldProps) {
     return (
-        <div className={styles.field}>
-            <label className={styles.label} htmlFor={id}>
+        <div className={cx('flex-col gap-1', styles.field, className)}>
+            <label className={cx('text-xs text-secondary font-medium', styles.field__label)} htmlFor={id}>
                 {label}
             </label>
-            <input id={id} className={styles.input} value={value} onChange={onChange} {...rest} />
+            {control.children ?? <input id={id} {...control} />}
         </div>
     );
-};
+}
 
-export default memo(_FormField);
+export default memo(FormField);

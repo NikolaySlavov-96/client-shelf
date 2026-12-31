@@ -3,7 +3,6 @@ const _SEARCH_NAME = {
     LIMIT: 'limit',
     PAGE: 'page',
     CONTENT: 'content',
-    VIEW: 'view',
     MODE: 'mode',
     STATUS: 'status',
 };

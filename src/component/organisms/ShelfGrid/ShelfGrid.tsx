@@ -1,57 +1,38 @@
-import { memo } from 'react';
-
-import { List } from '~/component/atoms';
+import { memo, useMemo } from 'react';
 
 import ShelfCard from '~/component/molecules/ShelfCard/ShelfCard';
 
 import { TEXTS } from '~/constants';
 
-import { cx } from '~/Utils';
+import { cx, toShelfBook } from '~/Utils';
 
-import { type IProductEmailType, type IProductWithState } from '~/Store/Slicers/ProductSlicer.interface';
+import type { IProduct, IProductEmailType, IProductWithState } from '~/Store/Slicers/ProductSlicer.interface';
+import type { IListProps } from '~/Types/Components';
+import BookGrid from '../BookGrid/BookGrid';
 
 import styles from './ShelfGrid.module.css';
 
 type TShelfBook = IProductWithState | IProductEmailType;
 
-function getStatusId(book: TShelfBook): number {
-    if ('productStateId' in book) return book.productStateId;
-    if ('stateId' in book) return book.stateId;
-    return 0;
-}
-
 interface IShelfGridProps {
     books: TShelfBook[];
-    onRemove?: (productId: number) => void;
-    onStatusChange?: (productId: number, statusId: number) => void;
     className?: string;
+    onRemove?: (productId: number) => Promise<boolean>;
+    onStatusChange?: (productId: number, statusId: number) => void;
 }
 
-const ShelfEmpty = () => <p className={styles.empty}>{TEXTS.PROFILE_EMPTY_SHELF}</p>;
+function ShelfGrid({ books, className, onRemove, onStatusChange }: IShelfGridProps) {
+    const shelfBooks = useMemo(() => books.map(toShelfBook), [books]);
 
-function ShelfGrid({ books, onRemove, onStatusChange, className }: IShelfGridProps) {
-    return (
-        <List
-            data={books}
-            keyExtractor={(book) => String(book.productId)}
-            style={cx(styles.container, className)}
-            EmptyComponent={ShelfEmpty}
-            renderItem={({ item: book }) => (
-                <ShelfCard
-                    productId={book.productId}
-                    productTitle={book.productTitle}
-                    authors={book.authors}
-                    authorsSeparator={book.authorsSeparator}
-                    statusId={getStatusId(book)}
-                    statusHistory={book.statusHistory}
-                    fileUrl={book.fileUrl}
-                    fileSrc={book.fileSrc}
-                    onRemove={onRemove}
-                    onStatusChange={onStatusChange}
-                />
-            )}
-        />
+    if (!books.length) {
+        return <p className={cx('text-center text-muted text-sm', styles.empty)}>{TEXTS.PROFILE_EMPTY_SHELF}</p>;
+    }
+
+    const renderBook: IListProps<IProduct>['renderItem'] = ({ item }) => (
+        <ShelfCard book={item} onRemove={onRemove} onStatusChange={onStatusChange} />
     );
+
+    return <BookGrid books={shelfBooks} className={className} renderItem={renderBook} />;
 }
 
 export default memo(ShelfGrid);

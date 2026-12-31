@@ -18,15 +18,7 @@ function Avatar({ initials, src, size = 'sm', className }: IAvatarProps) {
             aria-label={initials}
             role="img"
         >
-            {src ? (
-                <img
-                    src={src}
-                    alt={initials}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
-                />
-            ) : (
-                initials
-            )}
+            {src ? <img alt={initials} className={styles.avatar__image} src={src} /> : initials}
         </div>
     );
 }

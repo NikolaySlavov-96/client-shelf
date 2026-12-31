@@ -1,17 +1,41 @@
-.container--grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--grid-min-180), 1fr));
-  gap: var(--spacing-24);
-}
-
-.container--list {
-  gap: var(--spacing-16);
+.shelves {
+  --ledge: calc(100% - var(--shelf-edge));
+  --lip: calc(100% - var(--spacing-14));
+  --wood: linear-gradient(
+    to bottom,
+    var(--shelf-groove),
+    var(--accent) var(--spacing-24),
+    var(--accent-2) var(--spacing-80),
+    var(--shelf-oak) calc(var(--ledge) - var(--spacing-48)),
+    var(--accent) var(--ledge),
+    var(--accent-2) var(--ledge),
+    var(--shelf-oak) var(--lip),
+    var(--accent-2) var(--lip),
+    var(--accent) calc(100% - var(--spacing-4)),
+    var(--shelf-groove)
+  );
+  --grain: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent var(--spacing-2),
+    var(--deco-accent) var(--spacing-4),
+    transparent var(--spacing-6)
+  );
+  --shelf-shadow: inset var(--spacing-16) 0 var(--spacing-24) var(--shelf-shade),
+    inset calc(-1 * var(--spacing-16)) 0 var(--spacing-24) var(--shelf-shade), var(--shadow-card);
+  --surface: var(--grain), var(--wood);
+  --tile: 100% var(--shelf-height);
+  container-type: inline-size;
+  background-image: var(--surface);
+  background-size: var(--tile);
+  border-inline: var(--shelf-board);
+  border-top: var(--shelf-board);
+  box-shadow: var(--shelf-shadow);
+  column-gap: var(--spacing-4);
+  padding-inline: var(--spacing-10);
+  isolation: isolate;
 }
 
 .empty {
-  grid-column: 1 / -1;
-  text-align: center;
-  color: var(--ink-3);
-  font-size: var(--text-sm);
-  padding: var(--spacing-48) 0;
+  padding-block: var(--spacing-48);
 }

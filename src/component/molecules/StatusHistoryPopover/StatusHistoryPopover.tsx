@@ -1,87 +1,96 @@
-import { memo, type ReactNode, useCallback, useRef, useState } from 'react';
+import { memo, type ReactNode, type SyntheticEvent, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { type IStatusInterval, TEXTS } from '~/constants';
+import { List } from '~/component/atoms';
+
+import { type IStatusInterval, t, TEXTS } from '~/constants';
 
 import { cx, formatDateTime } from '~/Utils';
+
+import type { IListProps } from '~/Types/Components';
 
 import styles from './StatusHistoryPopover.module.css';
 
 interface IStatusHistoryPopoverProps {
-    intervals: IStatusInterval[];
     children: ReactNode;
+    intervals: IStatusInterval[];
+    className?: string;
 }
-
-const POPOVER_GAP = 8;
-const FLIP_BELOW_THRESHOLD = 220;
 
 interface IPopoverPosition {
-    left: number;
-    top: number;
     placement: 'top' | 'bottom';
+    x: number;
+    y: number;
 }
 
-function StatusHistoryPopover({ intervals, children }: IStatusHistoryPopoverProps) {
-    const wrapRef = useRef<HTMLSpanElement>(null);
+const FLIP_BELOW_THRESHOLD = 220;
+
+function StatusHistoryPopover({ children, className, intervals }: IStatusHistoryPopoverProps) {
     const [position, setPosition] = useState<IPopoverPosition | null>(null);
 
-    const open = useCallback(() => {
-        const rect = wrapRef.current?.getBoundingClientRect();
-        if (!rect) return;
-        const placement = rect.top < FLIP_BELOW_THRESHOLD ? 'bottom' : 'top';
+    const handleOpen = (event: SyntheticEvent<HTMLDivElement>) => {
+        const { bottom, left, top, width } = event.currentTarget.getBoundingClientRect();
+        const isBelow = top < FLIP_BELOW_THRESHOLD;
         setPosition({
-            left: rect.left + rect.width / 2,
-            top: placement === 'top' ? rect.top - POPOVER_GAP : rect.bottom + POPOVER_GAP,
-            placement,
+            placement: isBelow ? 'bottom' : 'top',
+            x: left + width / 2,
+            y: isBelow ? bottom : top,
         });
-    }, []);
+    };
 
-    const close = useCallback(() => setPosition(null), []);
+    const handleClose = () => setPosition(null);
 
     if (intervals.length === 0) {
         return children;
     }
 
+    const history: IListProps<IStatusInterval> = {
+        data: intervals,
+        keyExtractor: (interval) => interval.setAt,
+        renderItem: ({ item }) => {
+            const changedAt = item.changedAt ? formatDateTime(item.changedAt) : TEXTS.DETAIL_HISTORY_CURRENT;
+            const setLabel = t(TEXTS.DETAIL_HISTORY_SET, { value: formatDateTime(item.setAt) });
+            const changedLabel = t(TEXTS.DETAIL_HISTORY_CHANGED, { value: changedAt });
+
+            return (
+                <div className="flex-col">
+                    <span>{setLabel}</span>
+                    <span className={styles.popover__changed}>{changedLabel}</span>
+                </div>
+            );
+        },
+        style: cx('flex-col', styles.popover__history),
+    };
+
+    const tooltip = position ? (
+        <svg className={styles.overlay} height="100%" role="presentation" width="100%">
+            <foreignObject className={styles.overlay__anchor} height="100%" width="100%" x={position.x} y={position.y}>
+                <div
+                    className={cx(
+                        'flex-col bg-ink text-white rounded-md shadow-card text-xs',
+                        styles.popover,
+                        styles[`popover--${position.placement}`],
+                    )}
+                    role="tooltip"
+                >
+                    <span className="font-bold">{TEXTS.DETAIL_HISTORY_TITLE}</span>
+                    <List {...history} />
+                </div>
+            </foreignObject>
+        </svg>
+    ) : null;
+
     return (
-        <span
-            ref={wrapRef}
-            className={styles.wrap}
-            onMouseEnter={open}
-            onMouseLeave={close}
-            onFocus={open}
-            onBlur={close}
+        <div
+            className={cx('inline-flex', className)}
+            onBlur={handleClose}
+            onFocus={handleOpen}
+            onPointerEnter={handleOpen}
+            onPointerLeave={handleClose}
         >
             {children}
-            {position
-                ? createPortal(
-                      <span
-                          className={cx(styles.popover, 'flex-col')}
-                          role="tooltip"
-                          style={{
-                              left: position.left,
-                              top: position.top,
-                              transform: position.placement === 'top' ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
-                          }}
-                      >
-                          <span className={styles.title}>{TEXTS.DETAIL_HISTORY_TITLE}</span>
-                          {intervals.map((interval) => (
-                              <span className="flex-col" key={interval.setAt}>
-                                  <span>
-                                      {TEXTS.DETAIL_HISTORY_SET}: {formatDateTime(interval.setAt)}
-                                  </span>
-                                  <span className={styles.changed}>
-                                      {TEXTS.DETAIL_HISTORY_CHANGED}:{' '}
-                                      {interval.changedAt
-                                          ? formatDateTime(interval.changedAt)
-                                          : TEXTS.DETAIL_HISTORY_CURRENT}
-                                  </span>
-                              </span>
-                          ))}
-                      </span>,
-                      document.body,
-                  )
-                : null}
-        </span>
+            {tooltip ? createPortal(tooltip, document.body) : null}
+        </div>
     );
 }
 

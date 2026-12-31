@@ -1,51 +1,119 @@
 .card {
-  background: var(--white);
-  border-radius: var(--radius-2xl);
-  border: var(--border-default);
-  overflow: hidden;
-  cursor: pointer;
-  transition: var(--transition-base);
-  text-decoration: none;
-  color: inherit;
+  --perspective: calc(var(--book-height) * 2);
+  --height: var(--book-height);
+  --width: min(var(--book-width), calc(50cqi - var(--spacing-2)));
+  --binding: linear-gradient(
+    to right,
+    var(--overlay),
+    var(--shelf-shine) var(--spacing-4),
+    var(--shelf-shade) var(--spacing-8),
+    transparent var(--spacing-12),
+    transparent calc(100% - var(--spacing-4)),
+    var(--shelf-shade)
+  );
+  --book-shadow: var(--spacing-2) var(--spacing-2) var(--spacing-4) var(--overlay);
+  width: var(--width);
+  height: var(--height);
+  margin-top: calc(var(--shelf-height) - var(--shelf-edge) - var(--height));
+  margin-bottom: var(--shelf-edge);
+  scroll-margin-top: calc(var(--nav-height) + var(--spacing-24));
+}
+
+.card:nth-child(3n) {
+  --height: var(--book-cover-shelf);
+}
+
+.card:nth-child(5n + 2) {
+  --height: calc(var(--book-height) + var(--spacing-12));
+}
+
+.spine {
+  width: var(--book-spine-width);
+}
+
+.spine:nth-child(even) {
+  width: var(--spacing-48);
+}
+
+.book {
   display: block;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--book-shadow);
 }
 
-.card:hover {
-  transform: translateY(calc(-1 * var(--spacing-4)));
-  box-shadow: var(--shadow-card);
+.book::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--binding);
+  pointer-events: none;
 }
 
-.meta {
-  padding: var(--spacing-8) var(--spacing-12) var(--spacing-12);
+.spine:not(.open) .book {
+  --rounded-spine: var(--radius-md) / var(--spacing-4);
+  border-radius: var(--rounded-spine);
 }
 
-.meta__title {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-bold);
-  color: var(--ink);
-  margin-bottom: var(--spacing-4);
+.open {
+  z-index: var(--z-dropdown);
 }
 
-.meta__author {
-  font-size: var(--text-xs);
-  color: var(--ink-3);
-  margin-bottom: var(--spacing-8);
+.open .book {
+  --lift: calc(-1 * var(--spacing-10));
+  --raised-shadow: var(--spacing-6) var(--spacing-8) var(--spacing-16) var(--overlay);
+  width: var(--width);
+  height: calc(var(--book-height) + var(--spacing-16));
+  transform: translateY(var(--lift));
+  box-shadow: var(--raised-shadow);
 }
 
-.meta__actions {
-  display: flex;
-  gap: var(--spacing-4);
-  flex-wrap: wrap;
+.details {
+  --panel-width: min(var(--detail-cover-col), calc(50cqi + var(--spacing-20)));
+  top: calc(100% - var(--spacing-10));
+  width: var(--panel-width);
+  padding: var(--spacing-12);
+  overflow-wrap: anywhere;
 }
 
-/* --- List layout --- */
-.card--list {
-  display: flex;
-  flex-direction: row;
-  border-radius: var(--radius-md);
+.right {
+  right: 0;
 }
 
-.card--list .meta {
-  flex: 1;
-  justify-content: center;
+@media (prefers-reduced-motion: no-preference) {
+  .open .book,
+  .details {
+    --preview-motion: var(--duration-bar) ease-out;
+    animation: var(--preview-motion);
+  }
+
+  .open .book {
+    animation-name: pull-out;
+  }
+
+  .details {
+    animation-name: reveal;
+  }
+}
+
+@keyframes pull-out {
+  from {
+    transform: perspective(var(--perspective)) translateY(0) rotateY(-36deg);
+  }
+
+  to {
+    transform: perspective(var(--perspective)) translateY(var(--lift)) rotateY(0);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }

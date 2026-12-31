@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ChangeEvent, memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Avatar, Button, Stat } from '~/component/atoms';
@@ -7,14 +7,12 @@ import { Pagination, ProgressBar, ShelfTabs } from '~/component/molecules';
 
 import { ShelfGrid } from '~/component/organisms';
 
-import { getStatusLabel, ROUT_NAMES, SEARCH_NAME, t, TEXTS } from '~/constants';
+import { ALL_STATUS_ID, getActiveStatusId, getStatusLabel, ROUT_NAMES, SEARCH_NAME, t, TEXTS } from '~/constants';
+import { createEnterHandler } from '~/constants/_form';
 
-import { useStoreZ } from '~/hooks';
+import { useStatuses, useStoreZ } from '~/hooks';
 
 import styles from './_UserCollection.module.css';
-
-// statusId 0 is the synthetic "All" tab; every other tab comes from the DB-backed state list
-const ALL_STATUS_ID = 0;
 
 const DEFAULT_GOAL = 12;
 
@@ -22,8 +20,7 @@ const UserCollection = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
 
-    const statusParam = Number(searchParams.get(SEARCH_NAME.STATUS));
-    const activeStatusId = Number.isInteger(statusParam) && statusParam > 0 ? statusParam : ALL_STATUS_ID;
+    const activeStatusId = getActiveStatusId(searchParams.get(SEARCH_NAME.STATUS));
     const pageParam = Number(searchParams.get(SEARCH_NAME.PAGE));
     const page = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
 
@@ -59,8 +56,6 @@ const UserCollection = () => {
 
     const {
         email,
-        productStates,
-        fetchAllProductStates,
         productCollection,
         fetchProductCollection,
         removeProductState,
@@ -75,15 +70,11 @@ const UserCollection = () => {
         goalStatusIds,
         fetchGoalStatusIds,
     } = useStoreZ();
+    const { statuses: productStates } = useStatuses();
 
     const initials = profile?.displayName || email ? (profile?.displayName ?? email).slice(0, 2).toUpperCase() : '';
     const username = profile?.displayName || (email ? email.split('@')[0] : TEXTS.NAV_GUEST);
     const readingGoal = profile?.readingGoal ?? DEFAULT_GOAL;
-
-    // The available statuses are data: they come from the API, not the client
-    useEffect(() => {
-        fetchAllProductStates();
-    }, [fetchAllProductStates]);
 
     // Server-side: re-fetch the current page whenever the tab or page changes
     useEffect(() => {
@@ -108,6 +99,10 @@ const UserCollection = () => {
         fetchGoalStatusIds();
     }, [fetchGoalStatusIds]);
 
+    const handleSettings = () => navigate(ROUT_NAMES.SETTINGS);
+    const handleGoalChange = (event: ChangeEvent<HTMLInputElement>) => setGoalDraft(event.currentTarget.value);
+    const handleCancelGoal = () => setIsEditingGoal(false);
+
     const handleStartEditGoal = useCallback(() => {
         setGoalDraft(String(readingGoal));
         setIsEditingGoal(true);
@@ -121,31 +116,37 @@ const UserCollection = () => {
         setIsEditingGoal(false);
     }, [goalDraft, updateReadingGoal]);
 
+    const handleGoalKeyDown = createEnterHandler(handleSaveGoal);
+
     const countFor = useCallback(
         (statusId: number) => statusCounts.find((c) => c.statusId === statusId)?.count ?? 0,
         [statusCounts],
     );
     const totalCount = useMemo(() => statusCounts.reduce((sum, c) => sum + c.count, 0), [statusCounts]);
 
-    // Tabs are built from whatever the API returns: no states → no tabs at all
+    const statusSummaries = useMemo(
+        () =>
+            productStates.map((status) => ({
+                count: countFor(status.id),
+                label: getStatusLabel(status),
+                value: String(status.id),
+            })),
+        [countFor, productStates],
+    );
     const tabsWithCount = useMemo(() => {
-        if (productStates.length === 0) {
+        if (statusSummaries.length === 0) {
             return [];
         }
 
         return [
             {
-                value: String(ALL_STATUS_ID),
-                label: TEXTS.SHELF_TAB_ALL,
                 count: totalCount,
+                label: TEXTS.SHELF_TAB_ALL,
+                value: String(ALL_STATUS_ID),
             },
-            ...productStates.map((s) => ({
-                value: String(s.id),
-                label: s.symbol ? `${s.symbol} ${s.stateName}` : s.stateName,
-                count: countFor(s.id),
-            })),
+            ...statusSummaries,
         ];
-    }, [productStates, totalCount, countFor]);
+    }, [statusSummaries, totalCount]);
 
     const goalProgress = goalStatusIds.reduce((sum, id) => sum + countFor(id), 0);
 
@@ -183,8 +184,15 @@ const UserCollection = () => {
         }
     }, [friendEmail, navigate]);
 
+    const handleFriendChange = (event: ChangeEvent<HTMLInputElement>) => setFriendEmail(event.currentTarget.value);
+    const handleFriendKeyDown = createEnterHandler(handleFriendView);
+
+    const statusStats = statusSummaries.map(({ count, label, value: statusId }) => (
+        <Stat key={statusId} label={label} value={count} />
+    ));
+
     return (
-        <main className={styles.wrap}>
+        <section className={styles.wrap}>
             <header className={styles.header}>
                 <Avatar initials={initials} src={profile?.avatarUrl ?? undefined} size="lg" />
                 <div className={styles.header__info}>
@@ -192,9 +200,7 @@ const UserCollection = () => {
                     <p className={styles.header__email}>{email}</p>
                     <div className={styles.stats}>
                         <Stat value={totalCount} label={TEXTS.PROFILE_STAT_TOTAL} />
-                        {productStates.map((s) => (
-                            <Stat key={s.id} value={countFor(s.id)} label={getStatusLabel(s)} />
-                        ))}
+                        {statusStats}
                     </div>
                 </div>
                 <div className={styles.header__actions}>
@@ -202,7 +208,7 @@ const UserCollection = () => {
                         label={TEXTS.PROFILE_SETTINGS}
                         variant="outline"
                         size="md"
-                        onClick={() => navigate(ROUT_NAMES.SETTINGS)}
+                        onClick={handleSettings}
                         ariaLabel={TEXTS.PROFILE_SETTINGS}
                     />
                 </div>
@@ -226,26 +232,31 @@ const UserCollection = () => {
                             min={1}
                             max={999}
                             value={goalDraft}
-                            onChange={(e) => setGoalDraft(e.target.value)}
-                            onKeyDown={(e) => (e.key === 'Enter' ? handleSaveGoal() : undefined)}
+                            onChange={handleGoalChange}
+                            onKeyDown={handleGoalKeyDown}
                             autoFocus
                         />
-                        <button className={styles.goalBtn} type="button" onClick={handleSaveGoal}>
-                            {TEXTS.PROFILE_GOAL_SAVE}
-                        </button>
-                        <button className={styles.goalBtn} type="button" onClick={() => setIsEditingGoal(false)}>
-                            {TEXTS.PROFILE_GOAL_CANCEL}
-                        </button>
+                        <Button
+                            className={styles.goalBtn}
+                            label={TEXTS.PROFILE_GOAL_SAVE}
+                            onClick={handleSaveGoal}
+                            variant="unstyled"
+                        />
+                        <Button
+                            className={styles.goalBtn}
+                            label={TEXTS.PROFILE_GOAL_CANCEL}
+                            onClick={handleCancelGoal}
+                            variant="unstyled"
+                        />
                     </div>
                 ) : (
-                    <button
+                    <Button
+                        ariaLabel={TEXTS.PROFILE_GOAL_EDIT}
                         className={styles.goalBtn}
-                        type="button"
+                        label={TEXTS.PROFILE_GOAL_EDIT}
                         onClick={handleStartEditGoal}
-                        aria-label={TEXTS.PROFILE_GOAL_EDIT}
-                    >
-                        {TEXTS.PROFILE_GOAL_EDIT}
-                    </button>
+                        variant="unstyled"
+                    />
                 )}
             </div>
 
@@ -259,8 +270,8 @@ const UserCollection = () => {
                     type="email"
                     placeholder={TEXTS.PROFILE_FRIEND_PLACEHOLDER}
                     value={friendEmail}
-                    onChange={(e) => setFriendEmail(e.target.value)}
-                    onKeyDown={(e) => (e.key === 'Enter' ? handleFriendView() : undefined)}
+                    onChange={handleFriendChange}
+                    onKeyDown={handleFriendKeyDown}
                 />
                 <Button
                     label={TEXTS.PROFILE_FRIEND_BTN}
@@ -283,7 +294,7 @@ const UserCollection = () => {
                     <Pagination count={pageCount} page={page} onSubmit={setPage} />
                 </>
             )}
-        </main>
+        </section>
     );
 };
 

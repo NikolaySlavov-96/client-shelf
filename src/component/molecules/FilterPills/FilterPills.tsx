@@ -1,6 +1,6 @@
 import { memo } from 'react';
 
-import { List } from '~/component/atoms';
+import { ButtonGroup, type IButtonOption, type IButtonSelection } from '~/component/atoms';
 
 import { TEXTS } from '~/constants';
 
@@ -8,35 +8,18 @@ import { cx } from '~/Utils';
 
 import styles from './FilterPills.module.css';
 
-interface IFilterPillOption {
-    label: string;
-    value: string;
+interface IFilterPillsProps extends IButtonSelection {
+    options: readonly IButtonOption[];
 }
 
-interface IFilterPillsProps {
-    options: IFilterPillOption[];
-    activeValue: string;
-    onSelect: (value: string) => void;
-    className?: string;
-}
-
-function FilterPills({ options, activeValue, onSelect, className }: IFilterPillsProps) {
+function FilterPills({ className, ...selection }: IFilterPillsProps) {
     return (
-        <List
-            data={options}
-            keyExtractor={(opt) => opt.value}
-            style={cx(styles.container, className)}
+        <ButtonGroup
+            {...selection}
+            ariaLabel={TEXTS.FILTER_ARIA}
+            buttonClassName={cx('rounded-pill text-sm border-default bg-white text-secondary', styles.pill)}
+            className={cx('flex-wrap gap-2', className)}
             role="group"
-            aria-label={TEXTS.FILTER_ARIA}
-            renderItem={({ item: opt }) => (
-                <button
-                    className={cx(styles.pill, activeValue === opt.value ? styles['pill--active'] : '')}
-                    onClick={() => onSelect(opt.value)}
-                    aria-pressed={activeValue === opt.value}
-                >
-                    {opt.label}
-                </button>
-            )}
         />
     );
 }

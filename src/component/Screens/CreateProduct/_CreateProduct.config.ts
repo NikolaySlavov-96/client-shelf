@@ -1,5 +1,7 @@
 import { TEXTS } from '~/constants';
 
+import { EBookOrientation } from '~/Types/Components';
+
 export type TCreateProductTextField = 'productTitle' | 'genre' | 'fileName';
 
 interface ICreateProductTextFieldConfig {
@@ -25,7 +27,6 @@ interface ICreateProductSelectFieldConfig {
     id: string;
     key: 'authorsSeparator';
     label: string;
-    options: { value: string; label: string }[];
 }
 
 interface ICreateProductFileFieldConfig {
@@ -44,9 +45,10 @@ export type TCreateProductFieldConfig =
 export interface ICreateProductValues {
     authors: string[];
     authorsSeparator: string;
-    productTitle: string;
-    genre: string;
     fileName: string;
+    genre: string;
+    orientation: EBookOrientation;
+    productTitle: string;
 }
 
 export const AUTHORS_SEPARATOR_OPTIONS: { value: string; label: string }[] = [
@@ -71,7 +73,6 @@ export const CREATE_PRODUCT_FIELDS: TCreateProductFieldConfig[] = [
         id: 'create-authors-separator',
         key: 'authorsSeparator',
         label: TEXTS.CREATE_LABEL_AUTHORS_SEPARATOR,
-        options: AUTHORS_SEPARATOR_OPTIONS,
     },
     {
         kind: 'text',
@@ -105,7 +106,8 @@ export const CREATE_PRODUCT_FIELDS: TCreateProductFieldConfig[] = [
 export const CREATE_PRODUCT_INITIAL_VALUES: ICreateProductValues = {
     authors: [],
     authorsSeparator: ',',
-    productTitle: '',
-    genre: '',
     fileName: '',
+    genre: '',
+    orientation: EBookOrientation.COVER,
+    productTitle: '',
 };
